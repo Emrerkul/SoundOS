@@ -1,0 +1,1755 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Reflection;
+using System.Windows.Input;
+using System.Windows.Threading;
+using MultiAudioRouter.Audio;
+using MultiAudioRouter.Localization;
+using MultiAudioRouter.Models;
+using MultiAudioRouter.Services;
+
+namespace MultiAudioRouter.ViewModels;
+
+public sealed class MainViewModel : ObservableObject, IDisposable
+{
+    private readonly AudioRouterEngine _engine;
+    private readonly AppAudioPolicyService _appPolicyService;
+    private readonly SyncAssistantService _syncAssistant;
+    private readonly Dispatcher _dispatcher;
+    private readonly AppSettings _settings;
+    private readonly Dictionary<string, SavedDeviceProfile> _savedStates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SemaphoreSlim _deviceRefreshGate = new(1, 1);
+    private readonly SemaphoreSlim _audioOpGate = new(1, 1);
+    private readonly DispatcherTimer _meterTimer;
+
+    private AudioDeviceInfo? _selectedSourceDevice;
+    private bool _isRouting;
+    private bool _minimizeToTray = true;
+    private bool _startWithWindows;
+    private bool _autoStartRouting;
+    private bool _autoTriggerOnMultiBluetooth;
+    private bool _hotkeysEnabled = true;
+    private bool _isTipVisible = true;
+    private string _statusText = string.Empty;
+    private string _statusKey = "status.idlePrompt";
+    private string? _statusArg;
+    private bool _hasStatusError;
+    private int _selectedTabIndex;
+    private bool _isRefreshing;
+    private bool _isWindowVisible = true;
+    private bool _initialAutoStartDone;
+    private int _refreshPending;
+    private string _languageSearchQuery = string.Empty;
+    private bool _isLanguagePopupOpen;
+    private IReadOnlyList<string> _conflictingPinnedApps = Array.Empty<string>();
+
+    // Smart Bluetooth Source Hint
+    private string? _suggestedBluetoothSourceId;
+    private string _smartBluetoothHintText = string.Empty;
+
+    // Presets
+    private string _newPresetName = string.Empty;
+    private RoutingPreset? _selectedPreset;
+
+    // Sync Assistant
+    private bool _isClickTestRunning;
+    private bool _isAutoSyncRunning;
+    private string _syncStatusText = string.Empty;
+    private bool _isSyncPanelExpanded;
+
+    // Single-App Process Loopback banner
+    private string? _sharedAppName;
+    private uint? _sharedAppPid;
+
+    // Embedded Third-Party Notices viewer
+    private bool _isLicenseExpanded;
+    private string? _thirdPartyNoticesText;
+
+    private volatile bool _disposed;
+
+    public MainViewModel(
+        AudioRouterEngine engine,
+        AppAudioPolicyService appPolicyService,
+        AppAudioSessionService appSessionService,
+        SyncAssistantService syncAssistant,
+        MicNoiseSuppressorService micDenoiserService,
+        LanDeviceConnectService lanMixerService,
+        Dispatcher dispatcher,
+        AppSettings settings)
+    {
+        _engine = engine ?? throw new ArgumentNullException(nameof(engine));
+        _appPolicyService = appPolicyService ?? throw new ArgumentNullException(nameof(appPolicyService));
+        _syncAssistant = syncAssistant ?? throw new ArgumentNullException(nameof(syncAssistant));
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        _settings = settings ?? new AppSettings();
+
+        _minimizeToTray = _settings.MinimizeToTray;
+        _startWithWindows = StartupService.IsEnabled() || _settings.StartWithWindows;
+        _autoStartRouting = _settings.AutoStartRouting;
+        _autoTriggerOnMultiBluetooth = _settings.AutoTriggerOnMultiBluetooth;
+        _hotkeysEnabled = _settings.HotkeysEnabled;
+        _isTipVisible = !_settings.TipDismissed;
+        _statusText = LocalizationService.Instance[_statusKey];
+
+        // Load persisted per-device DSP/volume/delay states
+        foreach (var kvp in _settings.DeviceStates)
+        {
+            if (kvp.Value is not null)
+            {
+                _savedStates[kvp.Key] = kvp.Value.Clone();
+            }
+        }
+
+        AppRouting = new AppRoutingViewModel(engine, appPolicyService, appSessionService, dispatcher);
+        MicDenoiser = new MicDenoiserViewModel(micDenoiserService, engine, _settings, dispatcher);
+        LanMixer = new LanMixerViewModel(lanMixerService, engine, _settings, dispatcher);
+
+        SourceDevices = new ObservableCollection<AudioDeviceInfo>();
+        OutputDevices = new ObservableCollection<OutputDeviceViewModel>();
+        FilteredLanguages = new ObservableCollection<LanguageInfo>(LanguageManifest.All);
+        Presets = new ObservableCollection<RoutingPreset>(_settings.Presets);
+
+        ToggleRoutingCommand = new RelayCommand(ToggleRouting, () => SourceDevices.Count > 0);
+        RefreshDevicesCommand = new RelayCommand(RefreshDevices);
+        SelectMultiOutputTabCommand = new RelayCommand(() => SelectedTabIndex = 0);
+        SelectAppRoutingTabCommand = new RelayCommand(() => SelectedTabIndex = 1);
+        SelectMicDenoiserTabCommand = new RelayCommand(() => SelectedTabIndex = 2);
+        SelectLanMixerTabCommand = new RelayCommand(() => SelectedTabIndex = 3);
+        SelectSettingsTabCommand = new RelayCommand(() => SelectedTabIndex = 4);
+        ToggleLanguagePopupCommand = new RelayCommand(() => IsLanguagePopupOpen = !IsLanguagePopupOpen);
+        SelectLanguageCommand = new RelayCommand(SelectLanguage);
+        ToggleThemeCommand = new RelayCommand(ToggleTheme);
+        SetDarkThemeCommand = new RelayCommand(() => SetTheme(AppTheme.Dark));
+        SetLightThemeCommand = new RelayCommand(() => SetTheme(AppTheme.Light));
+        DismissTipCommand = new RelayCommand(DismissTip);
+        ResetConflictingAppsCommand = new RelayCommand(() => _ = ResetConflictingAppsAsync(), () => _appPolicyService.IsSupported);
+        SwapToBluetoothPrimaryCommand = new RelayCommand(SwapToBluetoothPrimary, () => !string.IsNullOrEmpty(_suggestedBluetoothSourceId));
+
+        SavePresetCommand = new RelayCommand(SaveCurrentPreset);
+        ApplyPresetCommand = new RelayCommand(p => ApplyPreset(p as RoutingPreset ?? SelectedPreset));
+        DeletePresetCommand = new RelayCommand(p => DeletePreset(p as RoutingPreset ?? SelectedPreset));
+
+        ToggleSyncPanelCommand = new RelayCommand(() => IsSyncPanelExpanded = !IsSyncPanelExpanded);
+        ToggleClickTestCommand = new RelayCommand(ToggleClickTest);
+        RunAutoSyncCommand = new RelayCommand(() => _ = RunAutoSyncAsync(), () => !IsAutoSyncRunning);
+        ClearAppMultiShareCommand = new RelayCommand(() => _ = SetSharedAppProcessAsync(null, null));
+        ToggleLicenseViewerCommand = new RelayCommand(() => IsLicenseExpanded = !IsLicenseExpanded);
+
+        _engine.DevicesChanged += OnEngineDevicesChanged;
+        _engine.RoutingStateChanged += OnEngineRoutingStateChanged;
+        _engine.OutputDeviceError += OnEngineOutputDeviceError;
+        _engine.BluetoothDeviceActivated += OnBluetoothDeviceActivated;
+        _syncAssistant.ClickTestStateChanged += OnClickTestStateChanged;
+        AppRouting.AppMultiOutputShareToggled += (pid, name) => _ = SetSharedAppProcessAsync(pid, name);
+        LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
+        ThemeService.Instance.ThemeChanged += OnThemeChanged;
+
+        // Lightweight 15 Hz telemetry timer — strictly paused whenever window is hidden to tray!
+        _meterTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(65)
+        };
+        _meterTimer.Tick += OnMeterTimerTick;
+        _meterTimer.Start();
+
+        _ = RefreshDevicesAsync();
+    }
+
+    public AppRoutingViewModel AppRouting { get; }
+    public MicDenoiserViewModel MicDenoiser { get; }
+    public LanMixerViewModel LanMixer { get; }
+
+    public ICommand SelectMultiOutputTabCommand { get; }
+    public ICommand SelectAppRoutingTabCommand { get; }
+    public ICommand SelectMicDenoiserTabCommand { get; }
+    public ICommand SelectLanMixerTabCommand { get; }
+    public ICommand SelectSettingsTabCommand { get; }
+    public ICommand ToggleLanguagePopupCommand { get; }
+    public ICommand SelectLanguageCommand { get; }
+    public ICommand ToggleThemeCommand { get; }
+    public ICommand SetDarkThemeCommand { get; }
+    public ICommand SetLightThemeCommand { get; }
+    public ICommand DismissTipCommand { get; }
+    public RelayCommand ResetConflictingAppsCommand { get; }
+    public RelayCommand SwapToBluetoothPrimaryCommand { get; }
+    public ICommand SavePresetCommand { get; }
+    public ICommand ApplyPresetCommand { get; }
+    public ICommand DeletePresetCommand { get; }
+    public ICommand ToggleSyncPanelCommand { get; }
+    public ICommand ToggleClickTestCommand { get; }
+    public RelayCommand RunAutoSyncCommand { get; }
+    public ICommand ClearAppMultiShareCommand { get; }
+    public ICommand ToggleLicenseViewerCommand { get; }
+
+    public event Action<bool, string>? RoutingUiStateChanged;
+    public event Action<IReadOnlyList<TrayOutputItem>, IReadOnlyList<string>>? TrayQuickMenuChanged;
+    public event Action<bool>? HotkeysEnabledChanged;
+
+    public ObservableCollection<AudioDeviceInfo> SourceDevices { get; }
+    public ObservableCollection<OutputDeviceViewModel> OutputDevices { get; }
+    public ObservableCollection<LanguageInfo> FilteredLanguages { get; }
+    public ObservableCollection<RoutingPreset> Presets { get; }
+
+    public RelayCommand ToggleRoutingCommand { get; }
+    public ICommand RefreshDevicesCommand { get; }
+
+    public bool IsDarkTheme
+    {
+        get => ThemeService.Instance.IsDarkTheme;
+        set
+        {
+            if (ThemeService.Instance.IsDarkTheme != value)
+            {
+                SetTheme(value ? AppTheme.Dark : AppTheme.Light);
+            }
+        }
+    }
+
+    public bool IsLightTheme => ThemeService.Instance.IsLightTheme;
+
+    public string ThemeToggleTooltip => IsDarkTheme
+        ? LocalizationService.Instance["theme.switchToLight"]
+        : LocalizationService.Instance["theme.switchToDark"];
+
+    public bool IsTipVisible
+    {
+        get => _isTipVisible;
+        private set => SetProperty(ref _isTipVisible, value);
+    }
+
+    public bool HasConflictingPinnedApps => _conflictingPinnedApps.Count > 0;
+
+    public string ConflictingPinnedAppsWarning => _conflictingPinnedApps.Count == 0
+        ? string.Empty
+        : LocalizationService.Instance.Format("multi.pinnedAppsWarning", string.Join(", ", _conflictingPinnedApps));
+
+    public bool HasSmartBluetoothHint => !string.IsNullOrEmpty(_suggestedBluetoothSourceId);
+
+    public string SmartBluetoothHintText
+    {
+        get => _smartBluetoothHintText;
+        private set => SetProperty(ref _smartBluetoothHintText, value);
+    }
+
+    public bool IsSharingSingleApp => _sharedAppPid.HasValue;
+
+    public string SharedAppBannerText => _sharedAppPid.HasValue
+        ? LocalizationService.Instance.Format("multi.sharedAppBanner", _sharedAppName ?? "App")
+        : string.Empty;
+
+    public LanguageInfo SelectedLanguage => LocalizationService.Instance.CurrentLanguage;
+    public bool HasNoLanguageMatches => FilteredLanguages.Count == 0;
+
+    public bool IsLanguagePopupOpen
+    {
+        get => _isLanguagePopupOpen;
+        set
+        {
+            if (SetProperty(ref _isLanguagePopupOpen, value) && !value && !string.IsNullOrEmpty(_languageSearchQuery))
+            {
+                LanguageSearchQuery = string.Empty;
+            }
+        }
+    }
+
+    public string LanguageSearchQuery
+    {
+        get => _languageSearchQuery;
+        set
+        {
+            if (SetProperty(ref _languageSearchQuery, value))
+            {
+                RebuildFilteredLanguages(value);
+            }
+        }
+    }
+
+    public int SelectedTabIndex
+    {
+        get => _selectedTabIndex;
+        set
+        {
+            if (SetProperty(ref _selectedTabIndex, value))
+            {
+                OnPropertyChanged(nameof(IsMultiOutputTab));
+                OnPropertyChanged(nameof(IsAppRoutingTab));
+                OnPropertyChanged(nameof(IsMicDenoiserTab));
+                OnPropertyChanged(nameof(IsLanMixerTab));
+                OnPropertyChanged(nameof(IsSettingsTab));
+                AppRouting.IsTabActive = value == 1;
+                if (value == 0)
+                {
+                    _ = RefreshConflictingPinnedAppsAsync(SelectedSourceDevice?.Id);
+                }
+                else if (value == 2)
+                {
+                    _ = MicDenoiser.RefreshDevicesAsync();
+                }
+            }
+        }
+    }
+
+    public bool IsMultiOutputTab => SelectedTabIndex == 0;
+    public bool IsAppRoutingTab => SelectedTabIndex == 1;
+    public bool IsMicDenoiserTab => SelectedTabIndex == 2;
+    public bool IsLanMixerTab => SelectedTabIndex == 3;
+    public bool IsSettingsTab => SelectedTabIndex == 4;
+
+    public AudioDeviceInfo? SelectedSourceDevice
+    {
+        get => _selectedSourceDevice;
+        set
+        {
+            if (SetProperty(ref _selectedSourceDevice, value))
+            {
+                if (!_isRefreshing)
+                {
+                    _settings.SelectedSourceDeviceId = value?.Id;
+                    SettingsService.SaveDebounced(_settings);
+                    ApplySourceSelection(value);
+                }
+            }
+        }
+    }
+
+    public bool IsRouting
+    {
+        get => _isRouting;
+        private set
+        {
+            if (SetProperty(ref _isRouting, value))
+            {
+                OnPropertyChanged(nameof(MasterButtonText));
+            }
+        }
+    }
+
+    public string MasterButtonText => IsRouting
+        ? LocalizationService.Instance["multi.stopRouting"]
+        : LocalizationService.Instance["multi.startRouting"];
+
+    public bool MinimizeToTray
+    {
+        get => _minimizeToTray;
+        set
+        {
+            if (SetProperty(ref _minimizeToTray, value))
+            {
+                _settings.MinimizeToTray = value;
+                SettingsService.SaveDebounced(_settings);
+            }
+        }
+    }
+
+    public bool StartWithWindows
+    {
+        get => _startWithWindows;
+        set
+        {
+            if (SetProperty(ref _startWithWindows, value))
+            {
+                StartupService.SetEnabled(value);
+                _settings.StartWithWindows = value;
+                SettingsService.SaveDebounced(_settings);
+            }
+        }
+    }
+
+    public bool AutoStartRouting
+    {
+        get => _autoStartRouting;
+        set
+        {
+            if (SetProperty(ref _autoStartRouting, value))
+            {
+                _settings.AutoStartRouting = value;
+                SettingsService.SaveDebounced(_settings);
+            }
+        }
+    }
+
+    public bool AutoTriggerOnMultiBluetooth
+    {
+        get => _autoTriggerOnMultiBluetooth;
+        set
+        {
+            if (SetProperty(ref _autoTriggerOnMultiBluetooth, value))
+            {
+                _settings.AutoTriggerOnMultiBluetooth = value;
+                SettingsService.SaveDebounced(_settings);
+            }
+        }
+    }
+
+    public bool HotkeysEnabled
+    {
+        get => _hotkeysEnabled;
+        set
+        {
+            if (SetProperty(ref _hotkeysEnabled, value))
+            {
+                _settings.HotkeysEnabled = value;
+                SettingsService.SaveDebounced(_settings);
+                HotkeysEnabledChanged?.Invoke(value);
+            }
+        }
+    }
+
+    public string NewPresetName
+    {
+        get => _newPresetName;
+        set => SetProperty(ref _newPresetName, value);
+    }
+
+    public RoutingPreset? SelectedPreset
+    {
+        get => _selectedPreset;
+        set => SetProperty(ref _selectedPreset, value);
+    }
+
+    public bool HasPresets => Presets.Count > 0;
+
+    public bool IsSyncPanelExpanded
+    {
+        get => _isSyncPanelExpanded;
+        set => SetProperty(ref _isSyncPanelExpanded, value);
+    }
+
+    public bool IsClickTestRunning
+    {
+        get => _isClickTestRunning;
+        private set
+        {
+            if (SetProperty(ref _isClickTestRunning, value))
+            {
+                OnPropertyChanged(nameof(ClickTestButtonText));
+            }
+        }
+    }
+
+    public string ClickTestButtonText => IsClickTestRunning
+        ? LocalizationService.Instance["sync.stopClickTest"]
+        : LocalizationService.Instance["sync.startClickTest"];
+
+    public bool IsAutoSyncRunning
+    {
+        get => _isAutoSyncRunning;
+        private set
+        {
+            if (SetProperty(ref _isAutoSyncRunning, value))
+            {
+                RunAutoSyncCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public string SyncStatusText
+    {
+        get => _syncStatusText;
+        private set => SetProperty(ref _syncStatusText, value);
+    }
+
+    public string StatusText
+    {
+        get => _statusText;
+        private set => SetProperty(ref _statusText, value);
+    }
+
+    public bool HasStatusError
+    {
+        get => _hasStatusError;
+        private set => SetProperty(ref _hasStatusError, value);
+    }
+
+    public string OutputSummaryText
+    {
+        get
+        {
+            int secondaryCount = OutputDevices.Count(d => !d.IsPrimarySource);
+            int selectedCount = OutputDevices.Count(d => d.IsSelected);
+            return LocalizationService.Instance.Format("multi.outputSummary", selectedCount, secondaryCount);
+        }
+    }
+
+    public string AppVersionText => "SoundOS v1.1.0";
+
+    public bool IsLicenseExpanded
+    {
+        get => _isLicenseExpanded;
+        set
+        {
+            if (SetProperty(ref _isLicenseExpanded, value) && value && _thirdPartyNoticesText is null)
+            {
+                _thirdPartyNoticesText = LoadThirdPartyNotices();
+                OnPropertyChanged(nameof(ThirdPartyNoticesText));
+            }
+        }
+    }
+
+    public string ThirdPartyNoticesText => _thirdPartyNoticesText ?? string.Empty;
+
+    private static string LoadThirdPartyNotices()
+    {
+        try
+        {
+            Assembly asm = typeof(MainViewModel).Assembly;
+            using Stream? stream = asm.GetManifestResourceStream("SoundOS.THIRD-PARTY-NOTICES.txt");
+            if (stream is not null)
+            {
+                using var reader = new StreamReader(stream);
+                return reader.ReadToEnd();
+            }
+        }
+        catch
+        {
+        }
+
+        return "Uses NAudio (Copyright © 2023 Mark Heath, MIT License), .NET 8 Runtime (MIT License), and Material Design Icons (Apache-2.0).";
+    }
+
+    public void SetWindowVisible(bool isVisible)
+    {
+        if (_disposed) return;
+
+        _isWindowVisible = isVisible;
+        AppRouting.IsWindowVisible = isVisible;
+
+        if (isVisible)
+        {
+            if (!_meterTimer.IsEnabled) _meterTimer.Start();
+        }
+        else
+        {
+            if (_meterTimer.IsEnabled) _meterTimer.Stop();
+        }
+    }
+
+    public void ToggleRouting()
+    {
+        if (!_disposed)
+        {
+            _ = ToggleRoutingAsync();
+        }
+    }
+
+    public void ToggleOutputById(string deviceId)
+    {
+        OutputDeviceViewModel? vm = OutputDevices.FirstOrDefault(
+            d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase));
+        if (vm is not null && vm.CanSelectAsOutput)
+        {
+            vm.IsSelected = !vm.IsSelected;
+        }
+    }
+
+    public void ApplyPresetByName(string presetName)
+    {
+        RoutingPreset? preset = Presets.FirstOrDefault(
+            p => string.Equals(p.Name, presetName, StringComparison.OrdinalIgnoreCase));
+        if (preset is not null)
+        {
+            ApplyPreset(preset);
+        }
+    }
+
+    public void ApplyPresetByIndex(int index)
+    {
+        if (index >= 0 && index < Presets.Count)
+        {
+            ApplyPreset(Presets[index]);
+        }
+    }
+
+    public void RefreshDevices()
+    {
+        if (!_disposed)
+        {
+            _ = RefreshDevicesAsync();
+        }
+    }
+
+    private void OnMeterTimerTick(object? sender, EventArgs e)
+    {
+        if (_disposed || !_isWindowVisible)
+        {
+            return;
+        }
+
+        if (IsMultiOutputTab)
+        {
+            if (_isRouting)
+            {
+                float primaryPeak = _sharedAppPid.HasValue ? 0f : _engine.GetPrimaryPeakLevel();
+                foreach (OutputDeviceViewModel vm in OutputDevices)
+                {
+                    if (vm.IsPrimarySource)
+                    {
+                        vm.UpdateTelemetry(primaryPeak, 0, 0, showHealth: false);
+                    }
+                    else if (vm.IsSelected)
+                    {
+                        OutputPipelineMetrics m = _engine.GetOutputMetrics(vm.Id);
+                        vm.UpdateTelemetry(m.PeakLevel, m.BufferedMs, m.UnderrunCount, showHealth: true);
+                    }
+                    else
+                    {
+                        vm.ClearTelemetry();
+                    }
+                }
+            }
+            else
+            {
+                foreach (OutputDeviceViewModel vm in OutputDevices)
+                {
+                    if (vm.PeakLevel > 0 || vm.HasHealthBadge)
+                    {
+                        vm.ClearTelemetry();
+                    }
+                }
+            }
+        }
+        else if (IsMicDenoiserTab)
+        {
+            MicDenoiser.UpdateMeters();
+        }
+        else if (IsLanMixerTab)
+        {
+            LanMixer.UpdateMeters();
+        }
+    }
+
+    private void PersistDeviceStates()
+    {
+        _settings.DeviceStates.Clear();
+        foreach (var kvp in _savedStates)
+        {
+            _settings.DeviceStates[kvp.Key] = kvp.Value.Clone();
+        }
+
+        _settings.SelectedSourceDeviceId = SelectedSourceDevice?.Id;
+        SettingsService.SaveDebounced(_settings);
+    }
+
+    private void UpdateSmartBluetoothHint()
+    {
+        AudioDeviceInfo? src = SelectedSourceDevice;
+        if (src is null || src.DeviceType == AudioDeviceType.Bluetooth || src.DeviceType == AudioDeviceType.Virtual || _sharedAppPid.HasValue)
+        {
+            _suggestedBluetoothSourceId = null;
+            SmartBluetoothHintText = string.Empty;
+        }
+        else
+        {
+            OutputDeviceViewModel? selectedBt = OutputDevices.FirstOrDefault(
+                d => d.IsSelected && !d.IsPrimarySource && d.DeviceType == AudioDeviceType.Bluetooth);
+            if (selectedBt is not null)
+            {
+                _suggestedBluetoothSourceId = selectedBt.Id;
+                SmartBluetoothHintText = LocalizationService.Instance.Format("multi.smartBtHint", selectedBt.Name);
+            }
+            else
+            {
+                _suggestedBluetoothSourceId = null;
+                SmartBluetoothHintText = string.Empty;
+            }
+        }
+
+        OnPropertyChanged(nameof(HasSmartBluetoothHint));
+        SwapToBluetoothPrimaryCommand.RaiseCanExecuteChanged();
+    }
+
+    private void SwapToBluetoothPrimary()
+    {
+        if (string.IsNullOrEmpty(_suggestedBluetoothSourceId)) return;
+
+        AudioDeviceInfo? oldSource = SelectedSourceDevice;
+        AudioDeviceInfo? btSource = SourceDevices.FirstOrDefault(
+            d => string.Equals(d.Id, _suggestedBluetoothSourceId, StringComparison.OrdinalIgnoreCase));
+        if (btSource is null) return;
+
+        // Swap: Bluetooth becomes Primary Source, and old wired device becomes a selected secondary output!
+        SelectedSourceDevice = btSource;
+        if (oldSource is not null)
+        {
+            OutputDeviceViewModel? oldVm = OutputDevices.FirstOrDefault(
+                d => string.Equals(d.Id, oldSource.Id, StringComparison.OrdinalIgnoreCase));
+            if (oldVm is not null)
+            {
+                oldVm.IsSelected = true;
+                if (oldVm.DelayMs == 0)
+                {
+                    oldVm.DelayMs = 150; // Smart starting offset for wired secondary vs BT primary
+                }
+            }
+        }
+
+        UpdateSmartBluetoothHint();
+    }
+
+    private void SaveCurrentPreset()
+    {
+        string name = string.IsNullOrWhiteSpace(NewPresetName)
+            ? $"Preset {Presets.Count + 1}"
+            : NewPresetName.Trim();
+
+        var preset = new RoutingPreset
+        {
+            Name = name,
+            SourceDeviceId = SelectedSourceDevice?.Id
+        };
+
+        foreach (OutputDeviceViewModel vm in OutputDevices)
+        {
+            preset.Devices[vm.Id] = vm.ToSavedProfile();
+        }
+
+        int existingIdx = -1;
+        for (int i = 0; i < Presets.Count; i++)
+        {
+            if (string.Equals(Presets[i].Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                existingIdx = i;
+                break;
+            }
+        }
+
+        if (existingIdx >= 0)
+        {
+            Presets[existingIdx] = preset;
+        }
+        else
+        {
+            Presets.Add(preset);
+        }
+
+        SelectedPreset = preset;
+        NewPresetName = string.Empty;
+        _settings.Presets = Presets.ToList();
+        SettingsService.Save(_settings);
+        OnPropertyChanged(nameof(HasPresets));
+        NotifyTrayQuickMenu();
+    }
+
+    private void ApplyPreset(RoutingPreset? preset)
+    {
+        if (preset is null || _disposed) return;
+        _ = ApplyPresetAsync(preset);
+    }
+
+    private async Task ApplyPresetAsync(RoutingPreset preset)
+    {
+        if (_disposed) return;
+
+        string? targetSourceId = SelectedSourceDevice?.Id;
+        var outputsToEnable = new List<(string Id, OutputDeviceSettings Settings)>();
+        var outputsToDisable = new List<string>();
+
+        _isRefreshing = true;
+        try
+        {
+            if (!string.IsNullOrEmpty(preset.SourceDeviceId))
+            {
+                AudioDeviceInfo? matchSrc = SourceDevices.FirstOrDefault(
+                    d => string.Equals(d.Id, preset.SourceDeviceId, StringComparison.OrdinalIgnoreCase));
+                if (matchSrc is not null)
+                {
+                    SelectedSourceDevice = matchSrc;
+                    targetSourceId = matchSrc.Id;
+                }
+            }
+
+            foreach (OutputDeviceViewModel vm in OutputDevices)
+            {
+                bool isPrimary = string.Equals(vm.Id, targetSourceId, StringComparison.OrdinalIgnoreCase);
+                vm.IsPrimarySource = isPrimary;
+                if (isPrimary)
+                {
+                    vm.ErrorText = null;
+                    outputsToDisable.Add(vm.Id);
+                    continue;
+                }
+
+                if (preset.Devices.TryGetValue(vm.Id, out SavedDeviceProfile? saved))
+                {
+                    vm.RestoreSettingsSilently(saved);
+                    _savedStates[vm.Id] = vm.ToSavedProfile();
+                    if (vm.IsSelected)
+                    {
+                        outputsToEnable.Add((vm.Id, vm.ToEngineSettings()));
+                    }
+                    else
+                    {
+                        outputsToDisable.Add(vm.Id);
+                    }
+                }
+                else
+                {
+                    if (vm.IsSelected)
+                    {
+                        vm.SetSelectionSilently(false);
+                        _savedStates[vm.Id] = vm.ToSavedProfile();
+                    }
+
+                    outputsToDisable.Add(vm.Id);
+                }
+            }
+
+            PersistDeviceStates();
+            OnPropertyChanged(nameof(OutputSummaryText));
+            UpdateSmartBluetoothHint();
+            NotifyTrayQuickMenu();
+        }
+        finally
+        {
+            _isRefreshing = false;
+        }
+
+        await _audioOpGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_disposed) return;
+
+            bool switchedDefault = false;
+            await Task.Run(() =>
+            {
+                if (_disposed) return;
+
+                if (!string.IsNullOrEmpty(targetSourceId))
+                {
+                    switchedDefault = _engine.SetSourceDevice(targetSourceId, setAsWindowsDefault: !_sharedAppPid.HasValue);
+                }
+
+                foreach (string id in outputsToDisable)
+                {
+                    _engine.DisableOutput(id);
+                }
+
+                foreach ((string id, OutputDeviceSettings settings) in outputsToEnable)
+                {
+                    _engine.EnableOutput(id, settings);
+                }
+
+                if (!_engine.IsRouting && outputsToEnable.Count > 0)
+                {
+                    _engine.StartRouting(ensureWindowsDefault: !_sharedAppPid.HasValue);
+                }
+            }).ConfigureAwait(false);
+
+            if (!_disposed && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+            {
+                await _dispatcher.InvokeAsync(() =>
+                {
+                    if (_disposed) return;
+                    if (switchedDefault && !string.IsNullOrEmpty(targetSourceId))
+                    {
+                        foreach (AudioDeviceInfo dev in SourceDevices)
+                        {
+                            dev.IsDefault = string.Equals(dev.Id, targetSourceId, StringComparison.OrdinalIgnoreCase);
+                        }
+                    }
+
+                    UpdateLiveStatusBanner();
+                });
+
+                _ = RefreshConflictingPinnedAppsAsync(targetSourceId);
+            }
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _audioOpGate.Release();
+        }
+    }
+
+    private void DeletePreset(RoutingPreset? preset)
+    {
+        if (preset is null) return;
+        Presets.Remove(preset);
+        if (ReferenceEquals(SelectedPreset, preset))
+        {
+            SelectedPreset = Presets.FirstOrDefault();
+        }
+
+        _settings.Presets = Presets.ToList();
+        SettingsService.Save(_settings);
+        OnPropertyChanged(nameof(HasPresets));
+        NotifyTrayQuickMenu();
+    }
+
+    private void ToggleClickTest()
+    {
+        if (_disposed) return;
+
+        if (IsClickTestRunning)
+        {
+            _syncAssistant.StopClickTest();
+            SyncStatusText = string.Empty;
+            return;
+        }
+
+        string? srcId = SelectedSourceDevice?.Id ?? _engine.SourceDeviceId;
+        if (string.IsNullOrEmpty(srcId))
+        {
+            SyncStatusText = LocalizationService.Instance["status.noPlaybackDevice"];
+            return;
+        }
+
+        if (!IsRouting && OutputDevices.Any(d => d.IsSelected && !d.IsPrimarySource))
+        {
+            ToggleRouting();
+        }
+
+        bool started = _syncAssistant.StartClickTest(srcId);
+        SyncStatusText = started
+            ? LocalizationService.Instance["sync.clickTestActive"]
+            : LocalizationService.Instance["sync.clickTestFailed"];
+    }
+
+    private async Task RunAutoSyncAsync()
+    {
+        if (_disposed || IsAutoSyncRunning) return;
+
+        string? primaryId = SelectedSourceDevice?.Id;
+        OutputDeviceViewModel? target = OutputDevices.FirstOrDefault(d => d.IsSelected && !d.IsPrimarySource);
+        if (string.IsNullOrEmpty(primaryId) || target is null)
+        {
+            SyncStatusText = LocalizationService.Instance["sync.selectOutputFirst"];
+            return;
+        }
+
+        IsAutoSyncRunning = true;
+        SyncStatusText = LocalizationService.Instance["sync.measuring"];
+
+        bool wasRouting = IsRouting;
+        if (wasRouting)
+        {
+            await Task.Run(() => _engine.StopRouting()).ConfigureAwait(false);
+        }
+
+        try
+        {
+            var result = await _syncAssistant.MeasureAutoSyncAsync(primaryId, target.Id).ConfigureAwait(false);
+            if (!_disposed && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+            {
+                await _dispatcher.InvokeAsync(() =>
+                {
+                    if (result.Success && result.RawDeltaMs >= 0)
+                    {
+                        target.DelayMs = result.RecommendedDelayMs;
+                    }
+
+                    SyncStatusText = result.Message;
+                });
+            }
+        }
+        finally
+        {
+            if (wasRouting && !_disposed)
+            {
+                await Task.Run(() => _engine.StartRouting(ensureWindowsDefault: false)).ConfigureAwait(false);
+            }
+
+            if (!_disposed && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+            {
+                await _dispatcher.InvokeAsync(() => IsAutoSyncRunning = false);
+            }
+        }
+    }
+
+    private void OnClickTestStateChanged(bool running)
+    {
+        if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+        _ = _dispatcher.BeginInvoke(() => IsClickTestRunning = running);
+    }
+
+    private async Task SetSharedAppProcessAsync(uint? pid, string? appName)
+    {
+        if (_disposed) return;
+
+        await _audioOpGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            bool ok = await Task.Run(() => _engine.SetCaptureProcess(pid, appName)).ConfigureAwait(false);
+            if (!ok) return;
+
+            if (!_disposed && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+            {
+                bool shouldAutoStart = false;
+                await _dispatcher.InvokeAsync(() =>
+                {
+                    _sharedAppPid = pid;
+                    _sharedAppName = appName;
+                    OnPropertyChanged(nameof(IsSharingSingleApp));
+                    OnPropertyChanged(nameof(SharedAppBannerText));
+                    AppRouting.UpdateSharedProcessIndicator(pid);
+                    UpdateSmartBluetoothHint();
+
+                    if (pid.HasValue)
+                    {
+                        bool hasOutputs = OutputDevices.Any(d => d.IsSelected && !d.IsPrimarySource);
+                        if (hasOutputs)
+                        {
+                            shouldAutoStart = !IsRouting;
+                        }
+                        else
+                        {
+                            AppRouting.SetInfoStatus(LocalizationService.Instance["appRouting.selectOutputHint"], isError: false);
+                            SelectedTabIndex = 0;
+                        }
+                    }
+                });
+
+                if (shouldAutoStart)
+                {
+                    // Start routing right away while still serialized cleanly after releasing gate below.
+                    _ = _dispatcher.BeginInvoke(ToggleRouting);
+                }
+            }
+        }
+        finally
+        {
+            _audioOpGate.Release();
+        }
+    }
+
+    private void OnBluetoothDeviceActivated(string deviceId)
+    {
+        if (_disposed || !_autoTriggerOnMultiBluetooth) return;
+
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(700).ConfigureAwait(false);
+            if (_disposed || !_autoTriggerOnMultiBluetooth) return;
+
+            IReadOnlyList<AudioDeviceInfo> active = _engine.GetActivePlaybackDevices();
+            List<AudioDeviceInfo> btDevices = active.Where(d => d.DeviceType == AudioDeviceType.Bluetooth).ToList();
+            if (btDevices.Count < 2) return;
+
+            if (!_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+            {
+                await _dispatcher.InvokeAsync(() =>
+                {
+                    if (_disposed || !_autoTriggerOnMultiBluetooth) return;
+                    // Select first BT as primary if not already BT, and enable other BT devices as secondary outputs!
+                    if (SelectedSourceDevice?.DeviceType != AudioDeviceType.Bluetooth)
+                    {
+                        AudioDeviceInfo? firstBt = SourceDevices.FirstOrDefault(d => d.DeviceType == AudioDeviceType.Bluetooth);
+                        if (firstBt is not null) SelectedSourceDevice = firstBt;
+                    }
+
+                    foreach (OutputDeviceViewModel vm in OutputDevices)
+                    {
+                        if (!vm.IsPrimarySource && vm.DeviceType == AudioDeviceType.Bluetooth && !vm.IsSelected)
+                        {
+                            vm.IsSelected = true;
+                        }
+                    }
+
+                    if (!IsRouting)
+                    {
+                        ToggleRouting();
+                    }
+                });
+            }
+        });
+    }
+
+    private void NotifyTrayQuickMenu()
+    {
+        if (_disposed) return;
+
+        var outputs = OutputDevices
+            .Where(d => !d.IsPrimarySource)
+            .Select(d => new TrayOutputItem(d.Id, d.Name, d.IsSelected))
+            .ToList();
+        var presetNames = Presets.Select(p => p.Name).ToList();
+        TrayQuickMenuChanged?.Invoke(outputs, presetNames);
+    }
+
+    private void ToggleTheme()
+    {
+        AppTheme next = ThemeService.Instance.ToggleTheme();
+        _settings.ThemeMode = next == AppTheme.Light ? "Light" : "Dark";
+        SettingsService.Save(_settings);
+    }
+
+    private void SetTheme(AppTheme theme)
+    {
+        ThemeService.Instance.SetTheme(theme, isUserOverride: true);
+        _settings.ThemeMode = theme == AppTheme.Light ? "Light" : "Dark";
+        SettingsService.Save(_settings);
+    }
+
+    private void OnThemeChanged(AppTheme _)
+    {
+        if (_disposed) return;
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(IsLightTheme));
+        OnPropertyChanged(nameof(ThemeToggleTooltip));
+    }
+
+    private void DismissTip()
+    {
+        if (IsTipVisible)
+        {
+            IsTipVisible = false;
+            _settings.TipDismissed = true;
+            SettingsService.Save(_settings);
+        }
+    }
+
+    private void RebuildFilteredLanguages(string query)
+    {
+        string trimmed = query.Trim();
+        FilteredLanguages.Clear();
+
+        foreach (LanguageInfo lang in LanguageManifest.All)
+        {
+            if (string.IsNullOrEmpty(trimmed) ||
+                lang.NativeName.Contains(trimmed, StringComparison.OrdinalIgnoreCase) ||
+                lang.EnglishName.Contains(trimmed, StringComparison.OrdinalIgnoreCase) ||
+                lang.Code.Contains(trimmed, StringComparison.OrdinalIgnoreCase))
+            {
+                FilteredLanguages.Add(lang);
+            }
+        }
+
+        OnPropertyChanged(nameof(HasNoLanguageMatches));
+    }
+
+    private void SelectLanguage(object? parameter)
+    {
+        if (parameter is LanguageInfo lang)
+        {
+            IsLanguagePopupOpen = false;
+            LocalizationService.Instance.SetLanguage(lang.Code);
+            _settings.LanguageCode = lang.Code;
+            SettingsService.Save(_settings);
+        }
+    }
+
+    private void OnLanguageChanged()
+    {
+        if (_disposed) return;
+
+        foreach (AudioDeviceInfo dev in SourceDevices) dev.RefreshLocalizedProperties();
+        foreach (OutputDeviceViewModel vm in OutputDevices) vm.RefreshLocalizedProperties();
+
+        OnPropertyChanged(nameof(SelectedLanguage));
+        OnPropertyChanged(nameof(ThemeToggleTooltip));
+        OnPropertyChanged(nameof(MasterButtonText));
+        OnPropertyChanged(nameof(OutputSummaryText));
+        OnPropertyChanged(nameof(ConflictingPinnedAppsWarning));
+        OnPropertyChanged(nameof(ClickTestButtonText));
+        OnPropertyChanged(nameof(SharedAppBannerText));
+        UpdateSmartBluetoothHint();
+
+        if (IsRouting)
+        {
+            UpdateLiveStatusBanner();
+        }
+        else
+        {
+            StatusText = FormatLocalizedStatus(_statusKey, _statusArg);
+            RoutingUiStateChanged?.Invoke(false, StatusText);
+        }
+
+        AppRouting.RefreshLocalizedProperties();
+        MicDenoiser.RefreshLocalizedProperties();
+        LanMixer.RefreshLocalizedProperties();
+    }
+
+    private async Task ToggleRoutingAsync()
+    {
+        if (_disposed) return;
+
+        bool wasRouting = IsRouting;
+        string? sourceId = SelectedSourceDevice?.Id;
+        List<(string Id, OutputDeviceSettings Settings)>? outputsToEnable = null;
+
+        if (!wasRouting)
+        {
+            ClearDeviceErrors();
+            HasStatusError = false;
+            outputsToEnable = new List<(string, OutputDeviceSettings)>();
+            foreach (OutputDeviceViewModel vm in OutputDevices)
+            {
+                if (vm.IsSelected && (!vm.IsPrimarySource || _sharedAppPid.HasValue))
+                {
+                    outputsToEnable.Add((vm.Id, vm.ToEngineSettings()));
+                }
+            }
+        }
+        else
+        {
+            _syncAssistant.StopClickTest();
+        }
+
+        await _audioOpGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_disposed) return;
+
+            bool switchedDefault = false;
+            await Task.Run(() =>
+            {
+                if (_disposed) return;
+
+                if (wasRouting)
+                {
+                    _engine.StopRouting("Idle – routing stopped");
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(sourceId))
+                    {
+                        switchedDefault = _engine.SetSourceDevice(sourceId, setAsWindowsDefault: !_sharedAppPid.HasValue);
+                    }
+
+                    if (outputsToEnable is not null)
+                    {
+                        foreach ((string id, OutputDeviceSettings settings) in outputsToEnable)
+                        {
+                            _engine.EnableOutput(id, settings);
+                        }
+                    }
+
+                    _engine.StartRouting(ensureWindowsDefault: !_sharedAppPid.HasValue);
+                }
+            }).ConfigureAwait(false);
+
+            if (!wasRouting && !_disposed && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+            {
+                if (switchedDefault && !string.IsNullOrEmpty(sourceId))
+                {
+                    _ = _dispatcher.BeginInvoke(() =>
+                    {
+                        if (_disposed) return;
+                        foreach (AudioDeviceInfo dev in SourceDevices)
+                        {
+                            dev.IsDefault = string.Equals(dev.Id, sourceId, StringComparison.OrdinalIgnoreCase);
+                        }
+                    });
+                }
+
+                _ = RefreshConflictingPinnedAppsAsync(sourceId);
+            }
+        }
+        catch (Exception)
+        {
+        }
+        finally
+        {
+            _audioOpGate.Release();
+        }
+    }
+
+    private async Task RefreshDevicesAsync()
+    {
+        if (_disposed) return;
+
+        if (!await _deviceRefreshGate.WaitAsync(0).ConfigureAwait(false))
+        {
+            Interlocked.Exchange(ref _refreshPending, 1);
+            return;
+        }
+
+        try
+        {
+            do
+            {
+                Interlocked.Exchange(ref _refreshPending, 0);
+                if (_disposed) return;
+
+                IReadOnlyList<AudioDeviceInfo> devices = await Task.Run(() => _engine.GetActivePlaybackDevices()).ConfigureAwait(false);
+                if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+
+                string? chosenSourceId = null;
+                var outputsToRestore = new List<(string Id, OutputDeviceSettings Settings)>();
+
+                await _dispatcher.InvokeAsync(() =>
+                {
+                    if (_disposed) return;
+
+                    _isRefreshing = true;
+                    try
+                    {
+                        foreach (OutputDeviceViewModel existing in OutputDevices)
+                        {
+                            _savedStates[existing.Id] = existing.ToSavedProfile();
+                        }
+
+                        string? previousSourceId = SelectedSourceDevice?.Id
+                            ?? _engine.SourceDeviceId
+                            ?? _settings.SelectedSourceDeviceId;
+
+                        SourceDevices.Clear();
+                        foreach (AudioDeviceInfo dev in devices) SourceDevices.Add(dev);
+
+                        AudioDeviceInfo? chosenSource =
+                            devices.FirstOrDefault(d => string.Equals(d.Id, previousSourceId, StringComparison.OrdinalIgnoreCase))
+                            ?? devices.FirstOrDefault(d => d.IsDefault)
+                            ?? devices.FirstOrDefault();
+
+                        SelectedSourceDevice = chosenSource;
+                        chosenSourceId = chosenSource?.Id;
+
+                        OutputDevices.Clear();
+                        foreach (AudioDeviceInfo dev in devices)
+                        {
+                            bool isPrimary = string.Equals(dev.Id, chosenSourceId, StringComparison.OrdinalIgnoreCase);
+                            var vm = new OutputDeviceViewModel(
+                                dev,
+                                OnOutputSelectionChanged,
+                                OnOutputVolumeChanged,
+                                OnOutputMuteChanged,
+                                OnOutputDelayChanged,
+                                OnOutputPanChanged,
+                                OnOutputMonoChanged,
+                                OnOutputEqChanged,
+                                OnOutputEqBandChanged)
+                            {
+                                IsPrimarySource = isPrimary
+                            };
+
+                            if (_savedStates.TryGetValue(dev.Id, out SavedDeviceProfile? saved))
+                            {
+                                vm.RestoreSettingsSilently(saved);
+                                if (vm.IsSelected && !vm.IsPrimarySource)
+                                {
+                                    outputsToRestore.Add((vm.Id, vm.ToEngineSettings()));
+                                }
+                            }
+
+                            OutputDevices.Add(vm);
+                        }
+
+                        LanMixer.SyncDevices(devices);
+                        ToggleRoutingCommand.RaiseCanExecuteChanged();
+                        OnPropertyChanged(nameof(OutputSummaryText));
+                        UpdateSmartBluetoothHint();
+                        UpdateLiveStatusBanner();
+                        NotifyTrayQuickMenu();
+                    }
+                    finally
+                    {
+                        _isRefreshing = false;
+                    }
+                });
+
+                if (_disposed) return;
+
+                await _audioOpGate.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    if (!_disposed)
+                    {
+                        await Task.Run(() =>
+                        {
+                            if (_disposed) return;
+                            _engine.SetSourceDevice(chosenSourceId);
+                            foreach ((string id, OutputDeviceSettings settings) in outputsToRestore)
+                            {
+                                _engine.EnableOutput(id, settings);
+                            }
+                        }).ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    _audioOpGate.Release();
+                }
+
+                if (!_initialAutoStartDone)
+                {
+                    _initialAutoStartDone = true;
+                    if (_autoStartRouting && outputsToRestore.Count > 0 && !IsRouting && !_disposed)
+                    {
+                        _ = ToggleRoutingAsync();
+                    }
+                }
+
+                if (!_disposed && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+                {
+                    _ = _dispatcher.BeginInvoke(UpdateLiveStatusBanner);
+                    _ = RefreshConflictingPinnedAppsAsync(chosenSourceId);
+                }
+            }
+            while (Interlocked.Exchange(ref _refreshPending, 0) != 0 && !_disposed);
+        }
+        catch (TaskCanceledException) { }
+        catch (Exception) { }
+        finally
+        {
+            _deviceRefreshGate.Release();
+        }
+    }
+
+    private void ApplySourceSelection(AudioDeviceInfo? newSource)
+    {
+        if (_disposed) return;
+
+        string? newSourceId = newSource?.Id;
+        foreach (OutputDeviceViewModel vm in OutputDevices)
+        {
+            bool isPrimary = string.Equals(vm.Id, newSourceId, StringComparison.OrdinalIgnoreCase);
+            vm.IsPrimarySource = isPrimary;
+            if (isPrimary)
+            {
+                vm.ErrorText = null;
+            }
+        }
+
+        OnPropertyChanged(nameof(OutputSummaryText));
+        UpdateSmartBluetoothHint();
+        NotifyTrayQuickMenu();
+        _ = ApplySourceSelectionAsync(newSourceId);
+    }
+
+    private async Task ApplySourceSelectionAsync(string? newSourceId)
+    {
+        await _audioOpGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_disposed) return;
+
+            bool switchedDefault = await Task.Run(
+                () => _engine.SetSourceDevice(newSourceId, setAsWindowsDefault: true)).ConfigureAwait(false);
+
+            if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+
+            await _dispatcher.InvokeAsync(() =>
+            {
+                if (_disposed) return;
+                if (switchedDefault && !string.IsNullOrEmpty(newSourceId))
+                {
+                    foreach (AudioDeviceInfo dev in SourceDevices)
+                    {
+                        dev.IsDefault = string.Equals(dev.Id, newSourceId, StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+
+                OnPropertyChanged(nameof(OutputSummaryText));
+                UpdateLiveStatusBanner();
+            });
+
+            _ = RefreshConflictingPinnedAppsAsync(newSourceId);
+        }
+        catch { }
+        finally
+        {
+            _audioOpGate.Release();
+        }
+    }
+
+    private void OnOutputSelectionChanged(OutputDeviceViewModel vm)
+    {
+        if (_disposed) return;
+
+        _savedStates[vm.Id] = vm.ToSavedProfile();
+        PersistDeviceStates();
+        OnPropertyChanged(nameof(OutputSummaryText));
+        UpdateSmartBluetoothHint();
+        NotifyTrayQuickMenu();
+
+        string deviceId = vm.Id;
+        bool isSelected = vm.IsSelected;
+        OutputDeviceSettings settings = vm.ToEngineSettings();
+        if (!isSelected) vm.ErrorText = null;
+
+        _ = ApplyOutputSelectionAsync(vm, deviceId, isSelected, settings);
+    }
+
+    private async Task ApplyOutputSelectionAsync(
+        OutputDeviceViewModel vm,
+        string deviceId,
+        bool isSelected,
+        OutputDeviceSettings settings)
+    {
+        await _audioOpGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (_disposed) return;
+
+            bool enabledOk = true;
+            await Task.Run(() =>
+            {
+                if (_disposed) return;
+                if (isSelected) enabledOk = _engine.EnableOutput(deviceId, settings);
+                else _engine.DisableOutput(deviceId);
+            }).ConfigureAwait(false);
+
+            if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+
+            await _dispatcher.InvokeAsync(() =>
+            {
+                if (_disposed) return;
+
+                if (isSelected && !enabledOk)
+                {
+                    vm.SetSelectionSilently(false);
+                    _savedStates[vm.Id] = vm.ToSavedProfile();
+                    PersistDeviceStates();
+                }
+
+                OnPropertyChanged(nameof(OutputSummaryText));
+                UpdateSmartBluetoothHint();
+                UpdateLiveStatusBanner();
+                NotifyTrayQuickMenu();
+            });
+        }
+        catch { }
+        finally
+        {
+            _audioOpGate.Release();
+        }
+    }
+
+    private void OnOutputVolumeChanged(OutputDeviceViewModel vm)
+    {
+        _savedStates[vm.Id] = vm.ToSavedProfile();
+        PersistDeviceStates();
+        _engine.UpdateOutputVolume(vm.Id, vm.VolumeScalar);
+    }
+
+    private void OnOutputMuteChanged(OutputDeviceViewModel vm)
+    {
+        _savedStates[vm.Id] = vm.ToSavedProfile();
+        PersistDeviceStates();
+        _engine.UpdateOutputMute(vm.Id, vm.IsMuted);
+    }
+
+    private void OnOutputDelayChanged(OutputDeviceViewModel vm)
+    {
+        _savedStates[vm.Id] = vm.ToSavedProfile();
+        PersistDeviceStates();
+        _engine.UpdateOutputDelay(vm.Id, vm.DelayMs);
+    }
+
+    private void OnOutputPanChanged(OutputDeviceViewModel vm)
+    {
+        _savedStates[vm.Id] = vm.ToSavedProfile();
+        PersistDeviceStates();
+        _engine.UpdateOutputPan(vm.Id, (float)vm.Pan);
+    }
+
+    private void OnOutputMonoChanged(OutputDeviceViewModel vm)
+    {
+        _savedStates[vm.Id] = vm.ToSavedProfile();
+        PersistDeviceStates();
+        _engine.UpdateOutputMono(vm.Id, vm.IsMono);
+    }
+
+    private void OnOutputEqChanged(OutputDeviceViewModel vm)
+    {
+        _savedStates[vm.Id] = vm.ToSavedProfile();
+        PersistDeviceStates();
+        _engine.UpdateOutputEqualizer(vm.Id, vm.EqEnabled, vm.GetEqBandsArray());
+    }
+
+    private void OnOutputEqBandChanged(OutputDeviceViewModel vm, int bandIndex, float gainDb)
+    {
+        _savedStates[vm.Id] = vm.ToSavedProfile();
+        PersistDeviceStates();
+        _engine.UpdateOutputEqualizerBand(vm.Id, bandIndex, gainDb);
+    }
+
+    private void UpdateLiveStatusBanner()
+    {
+        if (IsRouting)
+        {
+            int count = _engine.ActiveOutputCount;
+            _statusKey = count switch
+            {
+                0 => "status.routingActiveZero",
+                1 => "status.routingActiveOne",
+                _ => "status.routingActiveMany"
+            };
+            _statusArg = count > 1 ? count.ToString() : null;
+            StatusText = FormatLocalizedStatus(_statusKey, _statusArg);
+            HasStatusError = false;
+            RoutingUiStateChanged?.Invoke(true, StatusText);
+        }
+    }
+
+    private static string FormatLocalizedStatus(string key, string? arg)
+    {
+        LocalizationService loc = LocalizationService.Instance;
+        return arg is null ? loc[key] : loc.Format(key, arg);
+    }
+
+    private string LocalizeEngineMessage(bool isRouting, string rawMessage, out string key, out string? arg)
+    {
+        arg = null;
+        if (isRouting)
+        {
+            int count = _engine.ActiveOutputCount;
+            key = count switch
+            {
+                0 => "status.routingActiveZero",
+                1 => "status.routingActiveOne",
+                _ => "status.routingActiveMany"
+            };
+            arg = count > 1 ? count.ToString() : null;
+            return FormatLocalizedStatus(key, arg);
+        }
+
+        if (rawMessage.StartsWith("Idle – routing stopped", StringComparison.OrdinalIgnoreCase))
+        {
+            key = "status.idleStopped";
+            return FormatLocalizedStatus(key, null);
+        }
+
+        if (rawMessage.StartsWith("Routing stopped – no source", StringComparison.OrdinalIgnoreCase))
+        {
+            key = "status.routingStoppedNoSource";
+            return FormatLocalizedStatus(key, null);
+        }
+
+        if (rawMessage.Equals("Routing stopped", StringComparison.OrdinalIgnoreCase))
+        {
+            key = "status.routingStopped";
+            return FormatLocalizedStatus(key, null);
+        }
+
+        if (rawMessage.StartsWith("No active playback device", StringComparison.OrdinalIgnoreCase))
+        {
+            key = "status.noPlaybackDevice";
+            return FormatLocalizedStatus(key, null);
+        }
+
+        if (rawMessage.StartsWith("Source device disconnected", StringComparison.OrdinalIgnoreCase))
+        {
+            key = "status.sourceDisconnected";
+            return FormatLocalizedStatus(key, null);
+        }
+
+        const string failedPrefix = "Failed to start routing: ";
+        if (rawMessage.StartsWith(failedPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            key = "status.failedToStart";
+            arg = rawMessage[failedPrefix.Length..];
+            return FormatLocalizedStatus(key, arg);
+        }
+
+        const string interruptedPrefix = "Source capture interrupted: ";
+        if (rawMessage.StartsWith(interruptedPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            key = "status.sourceInterrupted";
+            arg = rawMessage[interruptedPrefix.Length..];
+            return FormatLocalizedStatus(key, arg);
+        }
+
+        key = "status.routingStopped";
+        return rawMessage;
+    }
+
+    private async Task RefreshConflictingPinnedAppsAsync(string? targetSourceId)
+    {
+        if (_disposed) return;
+
+        IReadOnlyList<string> conflicting = await Task.Run(
+            () => _appPolicyService.GetAppsPinnedToOtherDevices(targetSourceId)).ConfigureAwait(false);
+
+        if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+
+        await _dispatcher.InvokeAsync(() =>
+        {
+            if (_disposed) return;
+            _conflictingPinnedApps = conflicting;
+            OnPropertyChanged(nameof(HasConflictingPinnedApps));
+            OnPropertyChanged(nameof(ConflictingPinnedAppsWarning));
+        });
+    }
+
+    private async Task ResetConflictingAppsAsync()
+    {
+        if (_disposed) return;
+        await Task.Run(() => _appPolicyService.TryClearAllPersistedEndpoints(out _)).ConfigureAwait(false);
+        if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+        await RefreshConflictingPinnedAppsAsync(SelectedSourceDevice?.Id).ConfigureAwait(false);
+        AppRouting.RefreshSessions(forceDeviceReload: false);
+    }
+
+    private void ClearDeviceErrors()
+    {
+        foreach (OutputDeviceViewModel vm in OutputDevices) vm.ErrorText = null;
+    }
+
+    private void OnEngineDevicesChanged()
+    {
+        if (_disposed) return;
+
+        _ = RefreshDevicesAsync();
+        if (!_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+        {
+            _ = _dispatcher.BeginInvoke(() =>
+            {
+                if (!_disposed)
+                {
+                    AppRouting.OnDevicesTopologyChanged();
+                    if (IsMicDenoiserTab)
+                    {
+                        _ = MicDenoiser.RefreshDevicesAsync();
+                    }
+                }
+            });
+        }
+    }
+
+    private void OnEngineRoutingStateChanged(bool isRouting, string message)
+    {
+        if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+
+        _ = _dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed) return;
+            IsRouting = isRouting;
+            string localized = LocalizeEngineMessage(isRouting, message, out string key, out string? arg);
+            _statusKey = key;
+            _statusArg = arg;
+            StatusText = localized;
+            HasStatusError = !isRouting && (message.Contains("Failed", StringComparison.OrdinalIgnoreCase)
+                || message.Contains("disconnected", StringComparison.OrdinalIgnoreCase)
+                || message.Contains("interrupted", StringComparison.OrdinalIgnoreCase));
+            RoutingUiStateChanged?.Invoke(isRouting, localized);
+        });
+    }
+
+    private void OnEngineOutputDeviceError(string deviceId, string errorMessage)
+    {
+        if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+
+        _ = _dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed) return;
+            OutputDeviceViewModel? vm = OutputDevices.FirstOrDefault(
+                d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase));
+            if (vm is not null) vm.ErrorText = errorMessage;
+        });
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+
+        _meterTimer.Stop();
+        _meterTimer.Tick -= OnMeterTimerTick;
+
+        SettingsService.FlushPending();
+
+        LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
+        ThemeService.Instance.ThemeChanged -= OnThemeChanged;
+        AppRouting.Dispose();
+        MicDenoiser.Dispose();
+        LanMixer.Dispose();
+        _syncAssistant.ClickTestStateChanged -= OnClickTestStateChanged;
+        _engine.DevicesChanged -= OnEngineDevicesChanged;
+        _engine.RoutingStateChanged -= OnEngineRoutingStateChanged;
+        _engine.OutputDeviceError -= OnEngineOutputDeviceError;
+        _engine.BluetoothDeviceActivated -= OnBluetoothDeviceActivated;
+    }
+}

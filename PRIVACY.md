@@ -1,0 +1,19 @@
+# SoundOS Privacy Policy
+
+**Last Updated:** December 2026
+
+SoundOS is a 100% local, offline-first Windows desktop audio application. Your privacy is respected by design.
+
+## 1. Data Collection
+SoundOS **does not collect, store, transmit, or sell** any personal data, telemetry, analytics, crash reports, usage metrics, or audio recordings to any external server.
+
+## 2. Audio & Microphone Processing
+* **System Loopback & Per-App Routing:** All audio capture, resampling, EQ, delay compensation, and routing happen strictly in volatile RAM on your local Windows PC. No audio is ever recorded to disk or sent to the internet.
+* **Microphone Noise Suppression & Auto-Sync:** Microphone input is processed strictly in real time in memory and discarded immediately after output.
+* **LAN Audio Bridge (DeviceConnect):** When you explicitly start Host or Receiver mode, audio is streamed solely across your **local area network (LAN / Wi-Fi)** to the IP address you enter using a 6-digit pairing PIN. No cloud relay servers are used.
+
+## 3. Local Settings Storage
+SoundOS stores only your preferences (language, theme, saved device levels, EQ presets, and automation toggles) locally on your PC at `%AppData%\SoundOS\settings.json`.
+
+## 4. Contact
+For privacy or support inquiries, please open an issue on the official GitHub repository: https://github.com/Emrerkul/SoundOS/issues.

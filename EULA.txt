@@ -1,0 +1,30 @@
+SoundOS — End-User License Agreement (EULA)
+================================================================================
+
+1. LICENSE GRANT
+SoundOS ("Software") is provided under the PolyForm Noncommercial License 1.0.0
+(see the LICENSE file). You may install, use, study, modify, and share the
+Software for personal, educational, and noncommercial purposes in accordance
+with the LICENSE and NOTICE files.
+
+2. COMMERCIAL RESTRICTIONS
+Commercial use, resale, paid redistribution, bundling into a commercial product,
+or sublicensing of the Software is strictly prohibited without a separate
+written commercial license from the copyright holder (Emre Erkul). Required
+copyright and license notices (LICENSE, NOTICE, and THIRD-PARTY-NOTICES.txt)
+must be preserved in all copies and derivative works.
+
+3. THIRD-PARTY COMPONENTS
+The Software includes open-source components (such as NAudio and .NET Runtime)
+governed by their respective MIT / Apache-2.0 licenses. See
+THIRD-PARTY-NOTICES.txt for full license texts.
+
+4. HARDWARE & OS DEPENDENCIES
+Simultaneous multi-Bluetooth audio streaming depends on your Windows version,
+Bluetooth hardware adapter, and headset A2DP support. Per-app multi-output
+sharing requires Windows 10 (Build 20348+) or Windows 11.
+
+5. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY INDIRECT, INCIDENTAL,
+OR CONSEQUENTIAL DAMAGES ARISING FROM THE USE OF THE SOFTWARE.

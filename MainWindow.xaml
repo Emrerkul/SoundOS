@@ -1,0 +1,2339 @@
+<Window x:Class="MultiAudioRouter.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="clr-namespace:MultiAudioRouter.Converters"
+        xmlns:loc="clr-namespace:MultiAudioRouter.Localization"
+        Title="SoundOS"
+        Icon="pack://application:,,,/SoundOS;component/Assets/SoundOS.ico"
+        FlowDirection="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=CurrentFlowDirection}"
+        Width="940"
+        Height="640"
+        MinWidth="780"
+        MinHeight="520"
+        WindowStyle="None"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgWindowBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI, sans-serif"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0,0,0,1"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:StringNotEmptyToVisibilityConverter x:Key="StringToVisibility" />
+        <converters:StringEmptyToVisibilityConverter x:Key="StringEmptyToVisibility" />
+        <converters:EqualityToVisibilityConverter x:Key="EqualityToVisibility" />
+        <converters:DeviceTypeToGeometryConverter x:Key="DeviceTypeToGeo" />
+        <converters:MuteToGeometryConverter x:Key="MuteToGeo" />
+    </Window.Resources>
+
+    <Border x:Name="RootLayoutBorder" Background="{DynamicResource BgWindowBrush}">
+        <!-- TWO-COLUMN STUDIO CONSOLE SHELL (Sidebar reaches top edge cleanly) -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="222" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ===================================================================
+                 LEFT STUDIO CONSOLE SIDEBAR
+                 =================================================================== -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource SidebarBackdropBrush}"
+                    BorderBrush="{DynamicResource DividerBrush}"
+                    BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Studio Brand Identity -->
+                    <StackPanel Grid.Row="0" Margin="16,18,16,18">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="38"
+                                    Height="38"
+                                    CornerRadius="10"
+                                    Background="{DynamicResource BrandLogoSurfaceBrush}"
+                                    BorderBrush="{DynamicResource PrimaryBusBorderBrush}"
+                                    BorderThickness="1"
+                                    Margin="0,0,11,0">
+                                <Image Source="pack://application:,,,/SoundOS;component/Assets/SoundOS.ico"
+                                       Width="26"
+                                       Height="26"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" MaxWidth="140">
+                                <TextBlock Text="SoundOS"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[app.subtitle]}"
+                                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                                           FontSize="10.5"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           Margin="0,1,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Signature Blue-to-Purple Studio Accent Bar -->
+                        <Border Height="2"
+                                Width="48"
+                                CornerRadius="1"
+                                HorizontalAlignment="Left"
+                                Margin="0,14,0,0"
+                                Background="{DynamicResource BrandAccentHorizontalBrush}" />
+                    </StackPanel>
+
+                    <!-- Vertical Studio Console Navigation -->
+                    <StackPanel Grid.Row="1" Margin="12,0,12,0">
+                        <RadioButton Style="{StaticResource SidebarNavButtonStyle}"
+                                     GroupName="MainNavTabs"
+                                     IsChecked="{Binding IsMultiOutputTab, Mode=OneWay}"
+                                     Command="{Binding SelectMultiOutputTabCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
+                                <Path Data="M14,4L16.29,6.29L13.41,9.17L14.83,10.59L17.71,7.71L20,10V4M10,4H4V10L6.29,7.71L11,12.41V20H13V11.59L7.71,6.29"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Margin="0,0,10,0"
+                                      VerticalAlignment="Center">
+                                    <Path.Style>
+                                        <Style TargetType="Path">
+                                            <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsMultiOutputTab}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource AccentSkyBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Path.Style>
+                                </Path>
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.multiOutput]}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton Style="{StaticResource SidebarNavButtonStyle}"
+                                     GroupName="MainNavTabs"
+                                     IsChecked="{Binding IsAppRoutingTab, Mode=OneWay}"
+                                     Command="{Binding SelectAppRoutingTabCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
+                                <Path Data="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Margin="0,0,10,0"
+                                      VerticalAlignment="Center">
+                                    <Path.Style>
+                                        <Style TargetType="Path">
+                                            <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAppRoutingTab}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource AccentPurpleLightBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Path.Style>
+                                </Path>
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.appRouting]}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton Style="{StaticResource SidebarNavButtonStyle}"
+                                     GroupName="MainNavTabs"
+                                     IsChecked="{Binding IsMicDenoiserTab, Mode=OneWay}"
+                                     Command="{Binding SelectMicDenoiserTabCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
+                                <Path Data="M12,2A3,3 0 0,1 15,5V11A3,3 0 0,1 12,14A3,3 0 0,1 9,11V5A3,3 0 0,1 12,2M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Margin="0,0,10,0"
+                                      VerticalAlignment="Center">
+                                    <Path.Style>
+                                        <Style TargetType="Path">
+                                            <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsMicDenoiserTab}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource AccentGreenBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Path.Style>
+                                </Path>
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.micDenoiser]}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton Style="{StaticResource SidebarNavButtonStyle}"
+                                     GroupName="MainNavTabs"
+                                     IsChecked="{Binding IsLanMixerTab, Mode=OneWay}"
+                                     Command="{Binding SelectLanMixerTabCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
+                                <Path Data="M1,9L3,11C7.97,6.03 16.03,6.03 21,11L23,9C16.93,2.93 7.08,2.93 1,9M9,17L12,20L15,17C13.35,15.34 10.66,15.34 9,17M5,13L7,15C9.76,12.24 14.24,12.24 17,15L19,13C15.14,9.14 8.87,9.14 5,13Z"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Margin="0,0,10,0"
+                                      VerticalAlignment="Center">
+                                    <Path.Style>
+                                        <Style TargetType="Path">
+                                            <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsLanMixerTab}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource AccentSkyBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Path.Style>
+                                </Path>
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.lanMixer]}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton Style="{StaticResource SidebarNavButtonStyle}"
+                                     GroupName="MainNavTabs"
+                                     IsChecked="{Binding IsSettingsTab, Mode=OneWay}"
+                                     Command="{Binding SelectSettingsTabCommand}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
+                                <Path Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"
+                                      Width="15"
+                                      Height="15"
+                                      Stretch="Uniform"
+                                      Margin="0,0,10,0"
+                                      VerticalAlignment="Center">
+                                    <Path.Style>
+                                        <Style TargetType="Path">
+                                            <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSettingsTab}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource AccentPurpleLightBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Path.Style>
+                                </Path>
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.settings]}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+
+                    <!-- Recessed Live Engine Status Monitor -->
+                    <Border Grid.Row="3"
+                            Margin="12,0,12,12"
+                            CornerRadius="10"
+                            BorderThickness="1"
+                            Padding="12,10">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource BgRecessedBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRouting}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource StatusActiveSurfaceBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBorderBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding HasStatusError}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource AccentRedSubtleBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentRedBorderBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,5">
+                                <Grid Width="11" Height="11" Margin="0,0,7,0" VerticalAlignment="Center">
+                                    <Ellipse Width="11"
+                                             Height="11"
+                                             Fill="{DynamicResource AccentGreenBrush}"
+                                             Opacity="0.28"
+                                             Visibility="{Binding IsRouting, Converter={StaticResource BoolToVisibility}}" />
+                                    <Ellipse Width="6.5" Height="6.5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsRouting}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource AccentGreenBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding HasStatusError}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource AccentRedBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                </Grid>
+                                <TextBlock Text="{Binding OutputSummaryText}"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding StatusText}"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextWrapping="Wrap"
+                                       LineHeight="15.5" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Bottom Utility Dock: Language Selector, Theme Switcher & Tray Switch -->
+                    <Border Grid.Row="4"
+                            BorderBrush="{DynamicResource DividerBrush}"
+                            BorderThickness="0,1,0,0"
+                            Padding="14,12">
+                        <StackPanel>
+                            <ToggleButton x:Name="LanguagePickerButton"
+                                          IsChecked="{Binding IsLanguagePopupOpen, Mode=TwoWay}"
+                                          ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lang.tooltip]}"
+                                          Cursor="Hand"
+                                          Height="32"
+                                          Margin="0,0,0,8"
+                                          HorizontalContentAlignment="Stretch">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="LangBd"
+                                                Background="{DynamicResource BgSurfaceBrush}"
+                                                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="10,0">
+                                            <Grid FlowDirection="LeftToRight">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Path Grid.Column="0"
+                                                      Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,19.93C7.05,19.44 4,16.08 4,12C4,11.38 4.08,10.78 4.21,10.21L9,15V16A2,2 0 0,0 11,18M17.9,17.39C17.64,16.58 16.9,16 16,16H15V13A1,1 0 0,0 14,12H8V10H10A1,1 0 0,0 11,9V7H13A2,2 0 0,0 15,5V4.59C17.93,5.77 20,8.64 20,12C20,14.08 19.2,15.97 17.9,17.39Z"
+                                                      Fill="{DynamicResource AccentPurpleLightBrush}"
+                                                      Width="13"
+                                                      Height="13"
+                                                      Stretch="Uniform"
+                                                      Margin="0,0,8,0"
+                                                      VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding SelectedLanguage.NativeName}"
+                                                           FontSize="11.5"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center" />
+                                                <Path Grid.Column="2"
+                                                      Data="M7,14L12,9L17,14H7Z"
+                                                      Fill="{DynamicResource TextSecondaryBrush}"
+                                                      Width="8"
+                                                      Height="5"
+                                                      Stretch="Uniform"
+                                                      Margin="6,0,0,0"
+                                                      VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="LangBd" Property="Background" Value="{DynamicResource BgHoverBrush}" />
+                                                <Setter TargetName="LangBd" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="LangBd" Property="Background" Value="{DynamicResource BgElevatedBrush}" />
+                                                <Setter TargetName="LangBd" Property="BorderBrush" Value="{DynamicResource AccentPurpleBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <Popup x:Name="LanguagePopup"
+                                   IsOpen="{Binding IsLanguagePopupOpen, Mode=TwoWay}"
+                                   PlacementTarget="{Binding ElementName=LanguagePickerButton}"
+                                   Placement="Top"
+                                   VerticalOffset="-6"
+                                   StaysOpen="False"
+                                   AllowsTransparency="True"
+                                   Opened="OnLanguagePopupOpened">
+                                <Border Background="{DynamicResource BgSurfaceBrush}"
+                                        BorderBrush="{DynamicResource BorderHoverBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Width="264"
+                                        Padding="8">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <!-- Search Box -->
+                                        <Border Grid.Row="0"
+                                                Background="{DynamicResource BgRecessedBrush}"
+                                                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="7"
+                                                Padding="8,5"
+                                                Margin="0,0,0,6">
+                                            <Grid>
+                                                <TextBox x:Name="LanguageSearchBox"
+                                                         Text="{Binding LanguageSearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         Background="Transparent"
+                                                         BorderThickness="0"
+                                                         Foreground="{DynamicResource TextPrimaryBrush}"
+                                                         CaretBrush="{DynamicResource AccentPurpleLightBrush}"
+                                                         FontSize="12"
+                                                         VerticalContentAlignment="Center" />
+                                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lang.searchPlaceholder]}"
+                                                           Foreground="{DynamicResource TextMutedBrush}"
+                                                           FontSize="12"
+                                                           IsHitTestVisible="False"
+                                                           VerticalAlignment="Center"
+                                                           Margin="2,0,0,0"
+                                                           Visibility="{Binding LanguageSearchQuery, Converter={StaticResource StringEmptyToVisibility}}" />
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- Empty Filter State -->
+                                        <TextBlock Grid.Row="1"
+                                                   Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lang.noResults]}"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   FontSize="12"
+                                                   HorizontalAlignment="Center"
+                                                   Margin="0,12,0,12"
+                                                   Visibility="{Binding HasNoLanguageMatches, Converter={StaticResource BoolToVisibility}}" />
+
+                                        <!-- Virtualized Scrollable Language List -->
+                                        <ListBox Grid.Row="1"
+                                                 ItemsSource="{Binding FilteredLanguages}"
+                                                 MaxHeight="270"
+                                                 Background="Transparent"
+                                                 BorderThickness="0"
+                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                 VirtualizingPanel.IsVirtualizing="True"
+                                                 VirtualizingPanel.VirtualizationMode="Recycling"
+                                                 VirtualizingPanel.ScrollUnit="Pixel"
+                                                 Visibility="{Binding HasNoLanguageMatches, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="Padding" Value="0" />
+                                                    <Setter Property="Margin" Value="0,1" />
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="ListBoxItem">
+                                                                <ContentPresenter />
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Command="{Binding DataContext.SelectLanguageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            Cursor="Hand"
+                                                            HorizontalContentAlignment="Stretch">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="ItemBd"
+                                                                        Background="Transparent"
+                                                                        CornerRadius="6"
+                                                                        Padding="9,6">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding NativeName}"
+                                                                                       FontSize="12"
+                                                                                       FontWeight="Medium"
+                                                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                                       TextTrimming="CharacterEllipsis" />
+                                                                            <TextBlock FontSize="10.5"
+                                                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                                                       TextTrimming="CharacterEllipsis">
+                                                                                <Run Text="{Binding EnglishName, Mode=OneWay}" />
+                                                                                <Run Text=" · " />
+                                                                                <Run Text="{Binding Code, Mode=OneWay}" />
+                                                                            </TextBlock>
+                                                                        </StackPanel>
+                                                                        <Path Grid.Column="1"
+                                                                              Data="M9,16.17L4.83,12L3.41,13.41L9,19L21,7L19.59,5.59L9,16.17Z"
+                                                                              Fill="{DynamicResource AccentPurpleLightBrush}"
+                                                                              Width="13"
+                                                                              Height="13"
+                                                                              Stretch="Uniform"
+                                                                              VerticalAlignment="Center"
+                                                                              Margin="8,0,0,0">
+                                                                            <Path.Visibility>
+                                                                                <MultiBinding Converter="{StaticResource EqualityToVisibility}">
+                                                                                    <Binding Path="Code" />
+                                                                                    <Binding Path="DataContext.SelectedLanguage.Code" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                                                </MultiBinding>
+                                                                            </Path.Visibility>
+                                                                        </Path>
+                                                                    </Grid>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource BgHoverBrush}" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Grid>
+                                </Border>
+                            </Popup>
+
+                            <!-- Studio Sliding Pill Theme Toggle (Light Sun <-> Dark Moon) -->
+                            <Grid Margin="0,2,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[theme.label]}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="0,0,8,0" />
+                                <ToggleButton Grid.Column="1"
+                                              Style="{StaticResource StudioThemeToggleStyle}"
+                                              IsChecked="{Binding IsDarkTheme, Mode=TwoWay}"
+                                              ToolTip="{Binding ThemeToggleTooltip}"
+                                              VerticalAlignment="Center" />
+                            </Grid>
+
+                            <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                      IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"
+                                      Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tray.toggleLabel]}"
+                                      ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tray.toggleTooltip]}"
+                                      HorizontalAlignment="Stretch"
+                                      VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ===================================================================
+                 RIGHT STUDIO MAIN WORKSPACE (CUSTOM LIQUID TOP RAIL + CHANNEL RACK)
+                 =================================================================== -->
+            <Border Grid.Column="1" Background="{DynamicResource StudioWorkspaceBackdrop}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="40" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- SEAMLESS DRAGGABLE STUDIO TOP RAIL WITH LIQUID GLASS CAPTION CAPSULE -->
+                    <Grid Grid.Row="0" Margin="20,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Quiet Active Console Breadcrumb (Draggable) -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="6"
+                                    Height="6"
+                                    CornerRadius="3"
+                                    Margin="0,0,8,0"
+                                    VerticalAlignment="Center">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{DynamicResource AccentPurpleBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsRouting}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource AccentGreenBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.multiOutput]}"
+                                       Visibility="{Binding IsMultiOutputTab, Converter={StaticResource BoolToVisibility}}"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.appRouting]}"
+                                       Visibility="{Binding IsAppRoutingTab, Converter={StaticResource BoolToVisibility}}"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.micDenoiser]}"
+                                       Visibility="{Binding IsMicDenoiserTab, Converter={StaticResource BoolToVisibility}}"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.lanMixer]}"
+                                       Visibility="{Binding IsLanMixerTab, Converter={StaticResource BoolToVisibility}}"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.settings]}"
+                                       Visibility="{Binding IsSettingsTab, Converter={StaticResource BoolToVisibility}}"
+                                       FontSize="11.5"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- Liquid-Glass Caption Capsule (Min / Max / Close) -->
+                        <Border Grid.Column="1"
+                                Background="{DynamicResource LiquidCapsuleBgBrush}"
+                                BorderBrush="{DynamicResource LiquidCapsuleBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="9"
+                                Padding="3"
+                                VerticalAlignment="Center"
+                                WindowChrome.IsHitTestVisibleInChrome="True">
+                            <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight">
+                                <Button Style="{DynamicResource LiquidMinimizeButtonStyle}"
+                                        Click="OnMinimizeClick"
+                                        ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[window.minimize]}" />
+                                <Button Style="{DynamicResource LiquidMaximizeButtonStyle}"
+                                        Click="OnMaximizeRestoreClick"
+                                        ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[window.maximize]}">
+                                    <Path x:Name="MaximizeGlyphPath"
+                                          Data="M1,1 H9 V9 H1 Z"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.2"
+                                          StrokeLineJoin="Round"
+                                          Width="10"
+                                          Height="10"
+                                          Stretch="None" />
+                                </Button>
+                                <Button Style="{DynamicResource LiquidCloseButtonStyle}"
+                                        Click="OnCloseClick"
+                                        ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[window.close]}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="20,4,20,16">
+
+                    <!-- ===============================================================
+                         TAB 1: MULTI-OUTPUT STUDIO CONSOLE
+                         =============================================================== -->
+                    <Grid Visibility="{Binding IsMultiOutputTab, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- MASTER TRANSPORT & INPUT BUS DECK -->
+                        <Border Grid.Row="0"
+                                Background="{DynamicResource TransportDeckSurfaceBrush}"
+                                BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="2.5" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <!-- Signature Blue-to-Purple Studio Top Trim -->
+                                <Border Grid.Row="0"
+                                        Margin="14,0,14,0"
+                                        CornerRadius="0,0,2,2"
+                                        Background="{DynamicResource BrandAccentHorizontalBrush}" />
+
+                                <Grid Grid.Row="1" Margin="16,13,16,15">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Input Bus Header Row -->
+                                    <Grid Grid.Row="0" Margin="0,0,0,11">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="M12,3V13.55C11.41,13.21 10.73,13 10,13A4,4 0 0,0 6,17A4,4 0 0,0 10,21A4,4 0 0,0 14,17V7H18V3H12Z"
+                                                  Fill="{DynamicResource AccentSkyBrush}"
+                                                  Width="13"
+                                                  Height="13"
+                                                  Stretch="Uniform"
+                                                  Margin="0,0,7,0"
+                                                  VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.sourceSection]}"
+                                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                                                       FontSize="11.5"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+
+                                        <!-- Compact Status LED Badge -->
+                                        <Border Grid.Column="1"
+                                                CornerRadius="10"
+                                                BorderThickness="1"
+                                                Padding="9,3">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource BgRecessedBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRouting}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource AccentGreenSubtleBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBorderBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding HasStatusError}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource AccentRedSubtleBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentRedBorderBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Ellipse Width="6.5" Height="6.5" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsRouting}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource AccentGreenBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding HasStatusError}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource AccentRedBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <TextBlock Text="{Binding StatusText}"
+                                                           FontSize="11"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                                           MaxWidth="260"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Source Selector & Master Transport Button -->
+                                    <Grid Grid.Row="1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <ComboBox Grid.Column="0"
+                                                  Style="{StaticResource StudioComboBoxStyle}"
+                                                  ItemsSource="{Binding SourceDevices}"
+                                                  SelectedItem="{Binding SelectedSourceDevice, Mode=TwoWay}"
+                                                  DisplayMemberPath="DisplayName"
+                                                  Margin="0,0,8,0" />
+
+                                        <Button Grid.Column="1"
+                                                Style="{StaticResource IconButtonStyle}"
+                                                Command="{Binding RefreshDevicesCommand}"
+                                                ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.refreshTooltip]}"
+                                                Margin="0,0,8,0">
+                                            <Path Data="M17.65,6.35A7.958,7.958 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"
+                                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  Width="14"
+                                                  Height="14"
+                                                  Stretch="Uniform" />
+                                        </Button>
+
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource MasterActionButtonStyle}"
+                                                Command="{Binding ToggleRoutingCommand}"
+                                                MinWidth="154"
+                                                Height="36">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Width="10"
+                                                      Height="10"
+                                                      Stretch="Uniform"
+                                                      Fill="#FFFFFF"
+                                                      Margin="0,0,8,0"
+                                                      VerticalAlignment="Center">
+                                                    <Path.Style>
+                                                        <Style TargetType="Path">
+                                                            <Setter Property="Data" Value="M8,5.14V19.14L19,12.14L8,5.14Z" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsRouting}" Value="True">
+                                                                    <Setter Property="Data" Value="M6,6H18V18H6V6Z" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Path.Style>
+                                                </Path>
+                                                <TextBlock Text="{Binding MasterButtonText}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- Compact Presets & Sync Assistant Utility Bar -->
+                                    <Grid Grid.Row="2" Margin="0,10,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="150" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.presetsLabel]}"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,8,0" />
+
+                                        <ComboBox Grid.Column="1"
+                                                  Style="{StaticResource StudioComboBoxStyle}"
+                                                  ItemsSource="{Binding Presets}"
+                                                  SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
+                                                  DisplayMemberPath="Name"
+                                                  Height="28"
+                                                  Margin="0,0,5,0" />
+
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource StudioSmallPillButtonStyle}"
+                                                Command="{Binding ApplyPresetCommand}"
+                                                Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.applyPreset]}"
+                                                Height="28"
+                                                Margin="0,0,4,0" />
+
+                                        <Button Grid.Column="3"
+                                                Style="{StaticResource StudioSmallPillButtonStyle}"
+                                                Command="{Binding DeletePresetCommand}"
+                                                Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.deletePreset]}"
+                                                Height="28"
+                                                Margin="0,0,10,0" />
+
+                                        <Grid Grid.Column="4" Margin="0,0,5,0">
+                                            <TextBox Style="{StaticResource StudioTextBoxStyle}"
+                                                     Text="{Binding NewPresetName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                     Height="28"
+                                                     FontSize="11"
+                                                     Padding="7,2" />
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.presetPlaceholder]}"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                       FontSize="11"
+                                                       IsHitTestVisible="False"
+                                                       VerticalAlignment="Center"
+                                                       Margin="9,0,0,0"
+                                                       Visibility="{Binding NewPresetName, Converter={StaticResource StringEmptyToVisibility}}" />
+                                        </Grid>
+
+                                        <Button Grid.Column="5"
+                                                Style="{StaticResource StudioSmallPillButtonStyle}"
+                                                Command="{Binding SavePresetCommand}"
+                                                Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.savePreset]}"
+                                                Height="28" />
+
+                                        <Button Grid.Column="7"
+                                                Style="{StaticResource StudioSmallPillButtonStyle}"
+                                                Command="{Binding ToggleSyncPanelCommand}"
+                                                Height="28"
+                                                Padding="10,3">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M12,2A10,10 0 1,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 1,1 20,12A8,8 0 0,1 12,20M12.5,7H11V13L16.2,16.2L17,14.9L12.5,12.2V7Z"
+                                                      Fill="{DynamicResource AccentPurpleLightBrush}"
+                                                      Width="12"
+                                                      Height="12"
+                                                      Stretch="Uniform"
+                                                      Margin="0,0,6,0" />
+                                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.syncButton]}"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Collapsible Banners Stack (Sync Assistant + Single-App Share + Smart BT Swap + Pinned Apps) -->
+                        <StackPanel Grid.Row="1">
+                            <!-- Sync Assistant Drawer -->
+                            <Border Margin="0,10,0,0"
+                                    Background="{DynamicResource BgSurfaceBrush}"
+                                    BorderBrush="{DynamicResource AccentPurpleBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="14,11"
+                                    Visibility="{Binding IsSyncPanelExpanded, Converter={StaticResource BoolToVisibility}}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[sync.title]}"
+                                                       FontSize="10.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentPurpleLightBrush}" />
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[sync.description]}"
+                                                       FontSize="11.5"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1"
+                                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                                Command="{Binding ToggleClickTestCommand}"
+                                                Content="{Binding ClickTestButtonText}"
+                                                Height="30"
+                                                Padding="11,4"
+                                                Margin="0,0,7,0"
+                                                VerticalAlignment="Center" />
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                                Command="{Binding RunAutoSyncCommand}"
+                                                Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[sync.autoSyncBtn]}"
+                                                Height="30"
+                                                Padding="11,4"
+                                                VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Grid.Row="1"
+                                               Text="{Binding SyncStatusText}"
+                                               Visibility="{Binding SyncStatusText, Converter={StaticResource StringToVisibility}}"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource AccentSkyBrush}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,8,0,0" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Single-App Multi-Output Active Banner -->
+                            <Border Margin="0,10,0,0"
+                                    Background="{DynamicResource AccentGreenSubtleBrush}"
+                                    BorderBrush="{DynamicResource AccentGreenBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="12,8"
+                                    Visibility="{Binding IsSharingSingleApp, Converter={StaticResource BoolToVisibility}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding SharedAppBannerText}"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentGreenBrush}"
+                                               VerticalAlignment="Center"
+                                               TextWrapping="Wrap"
+                                               Margin="0,0,12,0" />
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Command="{Binding ClearAppMultiShareCommand}"
+                                            Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.returnSystemAudio]}"
+                                            Height="28"
+                                            Padding="10,4"
+                                            FontSize="11" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Smart Bluetooth Source Swap Hint Banner -->
+                            <Border Margin="0,10,0,0"
+                                    Background="{DynamicResource AccentBlueSubtleBrush}"
+                                    BorderBrush="{DynamicResource AccentBlueBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="12,8"
+                                    Visibility="{Binding HasSmartBluetoothHint, Converter={StaticResource BoolToVisibility}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding SmartBluetoothHintText}"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,12,0" />
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Command="{Binding SwapToBluetoothPrimaryCommand}"
+                                            Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.swapToBt]}"
+                                            Height="28"
+                                            Padding="10,4"
+                                            FontSize="11" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Conflicting Per-App Override Warning Banner -->
+                            <Border Margin="0,10,0,0"
+                                    Background="{DynamicResource WarningSurfaceBrush}"
+                                    BorderBrush="{DynamicResource WarningBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="12,9"
+                                    Visibility="{Binding HasConflictingPinnedApps, Converter={StaticResource BoolToVisibility}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Path Grid.Column="0"
+                                          Data="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z"
+                                          Fill="{DynamicResource WarningIconBrush}"
+                                          Width="15"
+                                          Height="15"
+                                          Stretch="Uniform"
+                                          Margin="0,0,10,0"
+                                          VerticalAlignment="Center" />
+
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding ConflictingPinnedAppsWarning}"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource WarningTextBrush}"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,12,0" />
+
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Command="{Binding ResetConflictingAppsCommand}"
+                                            Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.resetPinnedApps]}"
+                                            Padding="10,4"
+                                            Height="28"
+                                            FontSize="11.5"
+                                            VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Channel Rack Section Header -->
+                        <Grid Grid.Row="2" Margin="4,15,4,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.outputSection]}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" />
+
+                            <Border Grid.Column="1"
+                                    Background="{DynamicResource BgSurfaceBrush}"
+                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="9,2.5">
+                                <TextBlock Text="{Binding OutputSummaryText}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+
+                        <!-- SCROLLABLE HARDWARE OUTPUT CHANNEL RACK -->
+                        <ScrollViewer Grid.Row="3"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      Padding="0,0,4,0">
+                            <ItemsControl ItemsSource="{Binding OutputDevices}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource OutputDeviceCardStyle}">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <!-- Channel Header Strip -->
+                                                <Grid Grid.Row="0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <!-- Hardware Illuminated Route Power Button -->
+                                                    <CheckBox Grid.Column="0"
+                                                              Style="{StaticResource StudioChannelToggleStyle}"
+                                                              IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                              IsEnabled="{Binding CanSelectAsOutput}"
+                                                              Visibility="{Binding CanSelectAsOutput, Converter={StaticResource BoolToVisibility}}"
+                                                              VerticalAlignment="Center"
+                                                              Margin="0,0,10,0" />
+
+                                                    <!-- Primary Bus Vertical Accent Indicator -->
+                                                    <Border Grid.Column="0"
+                                                            Width="4"
+                                                            Height="28"
+                                                            CornerRadius="2"
+                                                            Background="{DynamicResource BrandAccentVerticalBrush}"
+                                                            Visibility="{Binding IsPrimarySource, Converter={StaticResource BoolToVisibility}}"
+                                                            VerticalAlignment="Center"
+                                                            Margin="2,0,12,0" />
+
+                                                    <!-- Device Type Studio Badge -->
+                                                    <Border Grid.Column="1"
+                                                            Width="36"
+                                                            Height="36"
+                                                            CornerRadius="9"
+                                                            Margin="0,0,12,0"
+                                                            VerticalAlignment="Center"
+                                                            BorderThickness="1">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource AccentPurpleSubtleBrush}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentPurpleBorderBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsPrimarySource}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource AccentBlueSubtleBrush}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBlueBorderBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <Path Data="{Binding DeviceType, Converter={StaticResource DeviceTypeToGeo}}"
+                                                              Stretch="Uniform"
+                                                              Margin="9">
+                                                            <Path.Style>
+                                                                <Style TargetType="Path">
+                                                                    <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                            <Setter Property="Fill" Value="{DynamicResource AccentPurpleLightBrush}" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsPrimarySource}" Value="True">
+                                                                            <Setter Property="Fill" Value="{DynamicResource AccentSkyBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Path.Style>
+                                                        </Path>
+                                                    </Border>
+
+                                                    <!-- Channel Name & Audio Spec -->
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="13.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding FormatSummary}"
+                                                                   FlowDirection="LeftToRight"
+                                                                   FontSize="11"
+                                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                                   Margin="0,2,0,0" />
+                                                    </StackPanel>
+
+                                                    <!-- Health Badge, EQ/Pan Button & Primary Source Bus Pill -->
+                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                        <!-- Live Buffer Health Telemetry Pill -->
+                                                        <Border Visibility="{Binding HasHealthBadge, Converter={StaticResource BoolToVisibility}}"
+                                                                Background="{DynamicResource AccentGreenSubtleBrush}"
+                                                                BorderBrush="{DynamicResource AccentGreenBorderBrush}"
+                                                                BorderThickness="1"
+                                                                CornerRadius="7"
+                                                                Padding="7,2.5"
+                                                                Margin="0,0,6,0"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding HealthBadgeText}"
+                                                                       FontSize="10"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource AccentGreenBrush}" />
+                                                        </Border>
+
+                                                        <!-- Expandable 10-Band EQ / Pan / Mono Button -->
+                                                        <Button Style="{StaticResource StudioSmallPillButtonStyle}"
+                                                                Command="{Binding ToggleDspPanelCommand}"
+                                                                Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.dspButton]}"
+                                                                IsEnabled="{Binding AreControlsEnabled}"
+                                                                Visibility="{Binding CanSelectAsOutput, Converter={StaticResource BoolToVisibility}}"
+                                                                Height="25"
+                                                                VerticalAlignment="Center" />
+
+                                                        <!-- Primary Source Bus Pill -->
+                                                        <Border Visibility="{Binding IsPrimarySource, Converter={StaticResource BoolToVisibility}}"
+                                                                Background="{DynamicResource AccentBlueSubtleBrush}"
+                                                                BorderBrush="{DynamicResource AccentBlueBorderBrush}"
+                                                                BorderThickness="1"
+                                                                CornerRadius="8"
+                                                                Padding="9,3.5"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.primaryBadge]}"
+                                                                       FontSize="10"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource AccentSkyBrush}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <!-- Live Studio VU Peak Meter -->
+                                                <ProgressBar Grid.Row="1"
+                                                             Style="{StaticResource StudioVuMeterStyle}"
+                                                             Value="{Binding PeakLevel, Mode=OneWay}"
+                                                             Margin="0,8,0,0" />
+
+                                                <!-- RECESSED HARDWARE FADER BAY (Blue Gain 0-200% + Purple Latency 0-1000ms) -->
+                                                <Border Grid.Row="2"
+                                                        Margin="0,8,0,0"
+                                                        Padding="11,7"
+                                                        CornerRadius="9"
+                                                        Background="{DynamicResource BgRecessedBrush}"
+                                                        BorderBrush="{DynamicResource DividerBrush}"
+                                                        BorderThickness="1"
+                                                        Visibility="{Binding CanSelectAsOutput, Converter={StaticResource BoolToVisibility}}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="1.2*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="1*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <!-- Hardware Mute Switch -->
+                                                        <Button Grid.Column="0"
+                                                                Command="{Binding ToggleMuteCommand}"
+                                                                IsEnabled="{Binding AreControlsEnabled}"
+                                                                Margin="0,0,10,0"
+                                                                ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.toggleMuteTooltip]}">
+                                                            <Button.Style>
+                                                                <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+                                                                    <Setter Property="Width" Value="28" />
+                                                                    <Setter Property="Height" Value="28" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                                            <Setter Property="Background" Value="{DynamicResource AccentRedSubtleBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentRedBrush}" />
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentRedBorderBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Button.Style>
+                                                            <Path Data="{Binding IsMuted, Converter={StaticResource MuteToGeo}}"
+                                                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                  Width="13.5"
+                                                                  Height="13.5"
+                                                                  Stretch="Uniform" />
+                                                        </Button>
+
+                                                        <!-- Studio Blue Volume Boost Fader (0 - 200%) -->
+                                                        <Slider Grid.Column="1"
+                                                                FlowDirection="LeftToRight"
+                                                                Style="{StaticResource StudioVolumeFaderStyle}"
+                                                                Minimum="0"
+                                                                Maximum="200"
+                                                                TickFrequency="1"
+                                                                IsSnapToTickEnabled="True"
+                                                                Value="{Binding VolumePercent, Mode=TwoWay}"
+                                                                IsEnabled="{Binding AreControlsEnabled}"
+                                                                MouseDoubleClick="OnOutputVolumeDoubleClick"
+                                                                VerticalAlignment="Center" />
+
+                                                        <!-- OLED Volume Readout -->
+                                                        <Border Grid.Column="2"
+                                                                Style="{StaticResource StudioReadoutBadgeStyle}"
+                                                                MinWidth="46"
+                                                                Margin="9,0,0,0">
+                                                            <TextBlock FlowDirection="LeftToRight"
+                                                                       Text="{Binding VolumeLabel}"
+                                                                       Typography.NumeralAlignment="Tabular"
+                                                                       FontSize="11.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource VolumeReadoutTextBrush}"
+                                                                       HorizontalAlignment="Center" />
+                                                        </Border>
+
+                                                        <!-- Channel Divider -->
+                                                        <Border Grid.Column="3"
+                                                                Width="1"
+                                                                Height="18"
+                                                                Background="{DynamicResource BorderSubtleBrush}"
+                                                                Margin="12,0"
+                                                                VerticalAlignment="Center" />
+
+                                                        <!-- Latency / Sync Label -->
+                                                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0">
+                                                            <Path Data="M12,2A10,10 0 1,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 1,1 20,12A8,8 0 0,1 12,20M12.5,7H11V13L16.2,16.2L17,14.9L12.5,12.2V7Z"
+                                                                  Fill="{DynamicResource AccentPurpleLightBrush}"
+                                                                  Width="12"
+                                                                  Height="12"
+                                                                  Stretch="Uniform"
+                                                                  Margin="0,0,5,0"
+                                                                  VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.delayLabel]}"
+                                                                       FontSize="11"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                       VerticalAlignment="Center" />
+                                                        </StackPanel>
+
+                                                        <!-- Studio Purple Delay Fader (0 - 1000 ms, Click-Free) -->
+                                                        <Slider Grid.Column="5"
+                                                                FlowDirection="LeftToRight"
+                                                                Style="{StaticResource StudioDelayFaderStyle}"
+                                                                Minimum="0"
+                                                                Maximum="1000"
+                                                                TickFrequency="5"
+                                                                Value="{Binding DelayMs, Mode=TwoWay}"
+                                                                IsEnabled="{Binding AreControlsEnabled}"
+                                                                MouseDoubleClick="OnOutputDelayDoubleClick"
+                                                                VerticalAlignment="Center" />
+
+                                                        <!-- OLED Delay Readout -->
+                                                        <Border Grid.Column="6"
+                                                                Style="{StaticResource StudioReadoutBadgeStyle}"
+                                                                MinWidth="54"
+                                                                Margin="9,0,0,0">
+                                                            <TextBlock FlowDirection="LeftToRight"
+                                                                       Text="{Binding DelayLabel}"
+                                                                       Typography.NumeralAlignment="Tabular"
+                                                                       FontSize="11.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource DelayReadoutTextBrush}"
+                                                                       HorizontalAlignment="Center" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- Collapsible Per-Device DSP Drawer: Pan (L/C/R), Mono & 10-Band EQ -->
+                                                <Border Grid.Row="3"
+                                                        Margin="0,8,0,0"
+                                                        Padding="12,10"
+                                                        CornerRadius="9"
+                                                        Background="{DynamicResource BgRecessedBrush}"
+                                                        BorderBrush="{DynamicResource AccentPurpleBorderBrush}"
+                                                        BorderThickness="1"
+                                                        Visibility="{Binding IsDspExpanded, Converter={StaticResource BoolToVisibility}}">
+                                                    <StackPanel>
+                                                        <!-- Row A: Ear Separation Pan + Mono Toggle -->
+                                                        <Grid Margin="0,0,0,10">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <TextBlock Grid.Column="0"
+                                                                       Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.panLabel]}"
+                                                                       FontSize="11"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                       VerticalAlignment="Center"
+                                                                       Margin="0,0,8,0" />
+
+                                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,8,0">
+                                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="L" Command="{Binding SetPanLeftCommand}" Width="26" Margin="0,0,3,0" />
+                                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="C" Command="{Binding SetPanCenterCommand}" Width="26" Margin="0,0,3,0" />
+                                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="R" Command="{Binding SetPanRightCommand}" Width="26" />
+                                                            </StackPanel>
+
+                                                            <Slider Grid.Column="2"
+                                                                    FlowDirection="LeftToRight"
+                                                                    Style="{StaticResource StudioVolumeFaderStyle}"
+                                                                    Minimum="-1"
+                                                                    Maximum="1"
+                                                                    TickFrequency="0.05"
+                                                                    Value="{Binding Pan, Mode=TwoWay}"
+                                                                    VerticalAlignment="Center" />
+
+                                                            <Border Grid.Column="3"
+                                                                    Style="{StaticResource StudioReadoutBadgeStyle}"
+                                                                    MinWidth="40"
+                                                                    Margin="8,0,14,0">
+                                                                <TextBlock Text="{Binding PanLabel}"
+                                                                           FontSize="11"
+                                                                           FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource AccentSkyBrush}"
+                                                                           HorizontalAlignment="Center" />
+                                                            </Border>
+
+                                                            <CheckBox Grid.Column="4"
+                                                                      Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                                                      IsChecked="{Binding IsMono, Mode=TwoWay}"
+                                                                      Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.monoLabel]}"
+                                                                      VerticalAlignment="Center" />
+                                                        </Grid>
+
+                                                        <!-- Row B: 10-Band EQ Toggle + Presets -->
+                                                        <Grid Margin="0,0,0,8">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox Grid.Column="0"
+                                                                      Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                                                      IsChecked="{Binding EqEnabled, Mode=TwoWay}"
+                                                                      Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqEnable]}"
+                                                                      VerticalAlignment="Center"
+                                                                      Margin="0,0,14,0" />
+                                                            <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqFlat]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Flat" Margin="0,0,4,0" />
+                                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqBass]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="BassBoost" Margin="0,0,4,0" />
+                                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqVocal]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Vocal" Margin="0,0,4,0" />
+                                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqCinema]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Cinema" Margin="0,0,4,0" />
+                                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqTreble]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Treble" Margin="0,0,4,0" />
+                                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqNight]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="LateNight" />
+                                                            </WrapPanel>
+                                                        </Grid>
+
+                                                        <!-- Row C: 10-Band Equalizer Sliders -->
+                                                        <ItemsControl ItemsSource="{Binding EqBands}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <UniformGrid Columns="10" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <StackPanel HorizontalAlignment="Center" Margin="2,0">
+                                                                        <TextBlock Text="{Binding GainLabel}"
+                                                                                   FontSize="9.5"
+                                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                                   HorizontalAlignment="Center"
+                                                                                   Margin="0,0,0,3" />
+                                                                        <Slider Orientation="Vertical"
+                                                                                Height="76"
+                                                                                Minimum="-12"
+                                                                                Maximum="12"
+                                                                                TickFrequency="0.5"
+                                                                                Value="{Binding GainDb, Mode=TwoWay}"
+                                                                                MouseDoubleClick="OnEqBandDoubleClick"
+                                                                                HorizontalAlignment="Center" />
+                                                                        <TextBlock Text="{Binding Label}"
+                                                                                   FontSize="9.5"
+                                                                                   FontWeight="SemiBold"
+                                                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                                                   HorizontalAlignment="Center"
+                                                                                   Margin="0,3,0,0" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <TextBlock Grid.Row="4"
+                                                           Margin="4,7,0,0"
+                                                           Text="{Binding ErrorText}"
+                                                           Visibility="{Binding ErrorText, Converter={StaticResource StringToVisibility}}"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource AccentRedBrush}"
+                                                           TextWrapping="Wrap" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!-- Dismissible Studio Tip Footer -->
+                        <Border Grid.Row="4"
+                                Visibility="{Binding IsTipVisible, Converter={StaticResource BoolToVisibility}}"
+                                Margin="0,10,0,0"
+                                Background="{DynamicResource BgSurfaceBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="9"
+                                Padding="12,8,8,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Path Grid.Column="0"
+                                      Data="M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,17H13V11H11V17Z"
+                                      Fill="{DynamicResource AccentPurpleLightBrush}"
+                                      Width="14"
+                                      Height="14"
+                                      Stretch="Uniform"
+                                      Margin="0,0,9,0"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.tipText]}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
+                                <Button Grid.Column="2"
+                                        Style="{StaticResource GhostIconButtonStyle}"
+                                        Command="{Binding DismissTipCommand}"
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center">
+                                    <Path Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"
+                                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          Width="10"
+                                          Height="10"
+                                          Stretch="Uniform" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- ===============================================================
+                         TAB 2: PER-APP AUDIO STUDIO MIXER
+                         =============================================================== -->
+                    <Grid DataContext="{Binding AppRouting}"
+                          Visibility="{Binding DataContext.IsAppRoutingTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Top Mixer Deck -->
+                        <Border Grid.Row="0"
+                                Background="{DynamicResource TransportDeckSurfaceBrush}"
+                                BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="2.5" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <!-- Signature Blue-to-Purple Studio Top Trim -->
+                                <Border Grid.Row="0"
+                                        Margin="14,0,14,0"
+                                        CornerRadius="0,0,2,2"
+                                        Background="{DynamicResource BrandAccentHorizontalBrush}" />
+
+                                <Grid Grid.Row="1" Margin="16,12,16,13">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.header]}"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentPurpleLightBrush}" />
+                                        <TextBlock Text="{Binding StatusMessage}"
+                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                                                   FontSize="12.5"
+                                                   Margin="0,3,0,0"
+                                                   TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasStatusError}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentRedBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource IconButtonStyle}"
+                                            Command="{Binding RefreshCommand}"
+                                            ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.refreshTooltip]}"
+                                            Margin="0,0,8,0">
+                                        <Path Data="M17.65,6.35A7.958,7.958 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"
+                                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              Width="14"
+                                              Height="14"
+                                              Stretch="Uniform" />
+                                    </Button>
+
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Command="{Binding ResetAllCommand}"
+                                            Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.resetAll]}" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Active Apps Section Header -->
+                        <Grid Grid.Row="1" Margin="4,15,4,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.activeAppsSection]}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" />
+
+                            <Border Grid.Column="1"
+                                    Background="{DynamicResource BgSurfaceBrush}"
+                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="9,2.5">
+                                <TextBlock Text="{Binding AppCountSummary}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+
+                        <!-- Empty State -->
+                        <Border Grid.Row="2"
+                                Visibility="{Binding HasNoSessions, Converter={StaticResource BoolToVisibility}}"
+                                Background="{DynamicResource ModuleSurfaceBrush}"
+                                BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="11"
+                                Padding="30"
+                                VerticalAlignment="Top">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Border Width="44"
+                                        Height="44"
+                                        CornerRadius="12"
+                                        Background="{DynamicResource AccentPurpleSubtleBrush}"
+                                        BorderBrush="{DynamicResource AccentPurpleBorderBrush}"
+                                        BorderThickness="1"
+                                        Margin="0,0,0,12"
+                                        HorizontalAlignment="Center">
+                                    <Path Data="M12,3V13.55C11.41,13.21 10.73,13 10,13A4,4 0 0,0 6,17A4,4 0 0,0 10,21A4,4 0 0,0 14,17V7H18V3H12Z"
+                                          Fill="{DynamicResource AccentPurpleLightBrush}"
+                                          Width="20"
+                                          Height="20"
+                                          Stretch="Uniform"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.emptyTitle]}"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.emptyDescription]}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           MaxWidth="400"
+                                           Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- SCROLLABLE APP MIXER CHANNEL STRIPS -->
+                        <ScrollViewer Grid.Row="2"
+                                      Visibility="{Binding HasNoSessions, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      Padding="0,0,4,0">
+                            <ItemsControl ItemsSource="{Binding AppSessions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource AppSessionCardStyle}">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <!-- Row 0: App Icon, Live LED + Name & Output Bus Dropdown -->
+                                                <Grid Grid.Row="0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="215" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <!-- App Icon Frame -->
+                                                    <Border Grid.Column="0"
+                                                            Width="36"
+                                                            Height="36"
+                                                            CornerRadius="9"
+                                                            Background="{DynamicResource BgElevatedBrush}"
+                                                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                            BorderThickness="1"
+                                                            Margin="0,0,12,0"
+                                                            VerticalAlignment="Center">
+                                                        <Grid>
+                                                            <Image Source="{Binding Icon}"
+                                                                   Width="21"
+                                                                   Height="21"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                                   Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibility}}" />
+                                                            <Path Data="M12,3V13.55C11.41,13.21 10.73,13 10,13A4,4 0 0,0 6,17A4,4 0 0,0 10,21A4,4 0 0,0 14,17V7H18V3H12Z"
+                                                                  Fill="{DynamicResource AccentPurpleLightBrush}"
+                                                                  Width="15"
+                                                                  Height="15"
+                                                                  Stretch="Uniform"
+                                                                  Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
+                                                        </Grid>
+                                                    </Border>
+
+                                                    <!-- App Name & Live Activity LED -->
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                        <TextBlock Text="{Binding AppName}"
+                                                                   FontSize="13.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <StackPanel Orientation="Horizontal" Margin="0,2.5,0,0" VerticalAlignment="Center">
+                                                            <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                                <Ellipse.Style>
+                                                                    <Style TargetType="Ellipse">
+                                                                        <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                                                <Setter Property="Fill" Value="{DynamicResource AccentGreenBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Ellipse.Style>
+                                                            </Ellipse>
+                                                            <TextBlock Text="{Binding ProcessSubtitle}"
+                                                                       FontSize="11"
+                                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                                       VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+
+                                                    <!-- Single-App Multi-Output Share Button (Process Loopback) -->
+                                                    <Button Grid.Column="2"
+                                                            Command="{Binding ToggleMultiOutputShareCommand}"
+                                                            Content="{Binding MultiShareButtonLabel}"
+                                                            ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.shareTooltip]}"
+                                                            Height="32"
+                                                            Padding="10,4"
+                                                            Margin="0,0,8,0"
+                                                            VerticalAlignment="Center">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource StudioSmallPillButtonStyle}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsMultiOutputShared}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource AccentGreenSubtleBrush}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentGreenBorderBrush}" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentGreenBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+
+                                                    <!-- Output Bus Selector -->
+                                                    <ComboBox Grid.Column="3"
+                                                              Style="{StaticResource StudioComboBoxStyle}"
+                                                              ItemsSource="{Binding DataContext.AppRouting.AvailableOutputs, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              SelectedItem="{Binding SelectedOutputDevice, Mode=TwoWay}"
+                                                              IsDropDownOpen="{Binding IsDropdownOpen, Mode=TwoWay}"
+                                                              DisplayMemberPath="DisplayName"
+                                                              Height="34"
+                                                              VerticalAlignment="Center" />
+                                                </Grid>
+
+                                                <!-- Row 1: Recessed Studio Volume Fader Bay -->
+                                                <Border Grid.Row="1"
+                                                        Margin="0,11,0,0"
+                                                        Padding="11,7"
+                                                        CornerRadius="9"
+                                                        Background="{DynamicResource BgRecessedBrush}"
+                                                        BorderBrush="{DynamicResource DividerBrush}"
+                                                        BorderThickness="1">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <Button Grid.Column="0"
+                                                                Command="{Binding ToggleMuteCommand}"
+                                                                Margin="0,0,10,0"
+                                                                ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.toggleMuteTooltip]}">
+                                                            <Button.Style>
+                                                                <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+                                                                    <Setter Property="Width" Value="28" />
+                                                                    <Setter Property="Height" Value="28" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                                            <Setter Property="Background" Value="{DynamicResource AccentRedSubtleBrush}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentRedBrush}" />
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentRedBorderBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Button.Style>
+                                                            <Path Data="{Binding IsMuted, Converter={StaticResource MuteToGeo}}"
+                                                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                  Width="13.5"
+                                                                  Height="13.5"
+                                                                  Stretch="Uniform" />
+                                                        </Button>
+
+                                                        <Slider Grid.Column="1"
+                                                                FlowDirection="LeftToRight"
+                                                                Style="{StaticResource StudioVolumeFaderStyle}"
+                                                                Minimum="0"
+                                                                Maximum="100"
+                                                                TickFrequency="1"
+                                                                IsSnapToTickEnabled="True"
+                                                                Value="{Binding VolumePercent, Mode=TwoWay}"
+                                                                Thumb.DragStarted="OnAppVolumeDragStarted"
+                                                                Thumb.DragCompleted="OnAppVolumeDragCompleted"
+                                                                MouseDoubleClick="OnAppVolumeDoubleClick"
+                                                                VerticalAlignment="Center" />
+
+                                                        <Border Grid.Column="2"
+                                                                Style="{StaticResource StudioReadoutBadgeStyle}"
+                                                                MinWidth="46"
+                                                                Margin="9,0,0,0">
+                                                            <TextBlock FlowDirection="LeftToRight"
+                                                                       Text="{Binding VolumeLabel}"
+                                                                       Typography.NumeralAlignment="Tabular"
+                                                                       FontSize="11.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource VolumeReadoutTextBrush}"
+                                                                       HorizontalAlignment="Center" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+
+                                                <!-- Row 2: Inline Error Message -->
+                                                <TextBlock Grid.Row="2"
+                                                           Margin="4,7,0,0"
+                                                           Text="{Binding ErrorText}"
+                                                           Visibility="{Binding ErrorText, Converter={StaticResource StringToVisibility}}"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource AccentRedBrush}"
+                                                           TextWrapping="Wrap" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ===============================================================
+                         TAB 3: REAL-TIME MICROPHONE NOISE SUPPRESSOR
+                         =============================================================== -->
+                    <ScrollViewer DataContext="{Binding MicDenoiser}"
+                                  Visibility="{Binding DataContext.IsMicDenoiserTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,4,0">
+                            <!-- Top Transport Card -->
+                            <Border Background="{DynamicResource TransportDeckSurfaceBrush}"
+                                    BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="2.5" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Border Grid.Row="0" Margin="14,0" CornerRadius="0,0,2,2" Background="{DynamicResource BrandAccentHorizontalBrush}" />
+                                    <StackPanel Grid.Row="1" Margin="16,13,16,15">
+                                        <Grid Margin="0,0,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.header]}"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentGreenBrush}" />
+                                                <TextBlock Text="{Binding StatusText}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,3,0,0" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Style="{StaticResource IconButtonStyle}"
+                                                    Command="{Binding RefreshCommand}"
+                                                    Margin="0,0,8,0">
+                                                <Path Data="M17.65,6.35A7.958,7.958 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"
+                                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                      Width="14" Height="14" Stretch="Uniform" />
+                                            </Button>
+                                            <Button Grid.Column="2"
+                                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                                    Command="{Binding ToggleCommand}"
+                                                    Content="{Binding ActionButtonText}"
+                                                    MinWidth="150"
+                                                    Height="36" />
+                                        </Grid>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="14" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.inputLabel]}"
+                                                           FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                <ComboBox Style="{StaticResource StudioComboBoxStyle}"
+                                                          ItemsSource="{Binding CaptureDevices}"
+                                                          SelectedItem="{Binding SelectedMic, Mode=TwoWay}"
+                                                          DisplayMemberPath="DisplayName" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.outputLabel]}"
+                                                           FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                                <ComboBox Style="{StaticResource StudioComboBoxStyle}"
+                                                          ItemsSource="{Binding OutputDevices}"
+                                                          SelectedItem="{Binding SelectedOutput, Mode=TwoWay}"
+                                                          DisplayMemberPath="DisplayName" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Suppression Controls & Live Dual VU Meters -->
+                            <Border Background="{DynamicResource ModuleSurfaceBrush}"
+                                    BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="16,14"
+                                    Margin="0,0,0,12">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="180" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.strengthLabel]}"
+                                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <ComboBox Grid.Column="1"
+                                                  Style="{StaticResource StudioComboBoxStyle}"
+                                                  ItemsSource="{Binding SuppressionLevels}"
+                                                  SelectedIndex="{Binding SelectedLevelIndex, Mode=TwoWay}"
+                                                  Height="32" />
+                                        <CheckBox Grid.Column="3"
+                                                  Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                                  IsChecked="{Binding BypassDenoise, Mode=TwoWay}"
+                                                  Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.bypassLabel]}"
+                                                  VerticalAlignment="Center" />
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.gainLabel]}"
+                                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <Slider Grid.Column="1"
+                                                FlowDirection="LeftToRight"
+                                                Style="{StaticResource StudioVolumeFaderStyle}"
+                                                Minimum="0" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True"
+                                                Value="{Binding OutputVolumePercent, Mode=TwoWay}"
+                                                VerticalAlignment="Center" />
+                                        <Border Grid.Column="2" Style="{StaticResource StudioReadoutBadgeStyle}" MinWidth="50" Margin="10,0,0,0">
+                                            <TextBlock Text="{Binding OutputVolumeLabel}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource VolumeReadoutTextBrush}" HorizontalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Live Raw vs. Cleaned VU Comparison -->
+                                    <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="9" Padding="12,10">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.rawMeter]}"
+                                                       FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5" />
+                                            <ProgressBar Style="{StaticResource StudioVuMeterStyle}" Height="7" Value="{Binding InputPeak, Mode=OneWay}" Margin="0,0,0,11" />
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.cleanMeter]}"
+                                                       FontSize="11" Foreground="{DynamicResource AccentGreenBrush}" FontWeight="SemiBold" Margin="0,0,0,5" />
+                                            <ProgressBar Style="{StaticResource StudioVuMeterStyle}" Height="7" Foreground="{DynamicResource AccentGreenBrush}" Value="{Binding OutputPeak, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Helpful Virtual Cable Guidance -->
+                            <Border Background="{DynamicResource BgSurfaceBrush}"
+                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="13,10">
+                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.virtualTip]}"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ===============================================================
+                         TAB 4: DEVICECONNECT (CROSS-PC LAN WI-FI AUDIO BRIDGE)
+                         =============================================================== -->
+                    <ScrollViewer DataContext="{Binding LanMixer}"
+                                  Visibility="{Binding DataContext.IsLanMixerTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,4,0">
+                            <Border Background="{DynamicResource TransportDeckSurfaceBrush}"
+                                    BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="2.5" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Border Grid.Row="0" Margin="14,0" CornerRadius="0,0,2,2" Background="{DynamicResource BrandAccentHorizontalBrush}" />
+                                    <StackPanel Grid.Row="1" Margin="16,13,16,14">
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.header]}"
+                                                   FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentSkyBrush}" />
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.subtitle]}"
+                                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- HOST MODULE -->
+                                <Border Grid.Column="0"
+                                        Background="{DynamicResource ModuleSurfaceBrush}"
+                                        BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="12"
+                                        Padding="15,14">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.hostTitle]}"
+                                                   FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentSkyBrush}" Margin="0,0,0,10" />
+
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.localIpLabel]}"
+                                                   FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                        <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,4,0,10">
+                                            <TextBlock FlowDirection="LeftToRight" Text="{Binding LocalIpText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Border>
+
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.pinLabel]}"
+                                                   FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                        <Grid Margin="0,4,0,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource AccentPurpleBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,8,0">
+                                                <TextBlock FlowDirection="LeftToRight" Text="{Binding HostPin}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentPurpleLightBrush}" HorizontalAlignment="Center" />
+                                            </Border>
+                                            <Button Grid.Column="1"
+                                                    Style="{StaticResource StudioSmallPillButtonStyle}"
+                                                    Command="{Binding RegeneratePinCommand}"
+                                                    Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.newPin]}"
+                                                    Height="34" />
+                                        </Grid>
+
+                                        <Button Style="{StaticResource SecondaryActionButtonStyle}"
+                                                Command="{Binding ToggleHostCommand}"
+                                                Content="{Binding HostButtonText}"
+                                                Height="36"
+                                                Margin="0,0,0,10" />
+
+                                        <TextBlock Text="{Binding HostStatusText}"
+                                                   FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- RECEIVER MODULE -->
+                                <Border Grid.Column="2"
+                                        Background="{DynamicResource ModuleSurfaceBrush}"
+                                        BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="12"
+                                        Padding="15,14">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.clientTitle]}"
+                                                   FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentPurpleLightBrush}" Margin="0,0,0,10" />
+
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.4*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="1*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid Grid.Column="0">
+                                                <TextBox Style="{StaticResource StudioTextBoxStyle}" Text="{Binding RemoteHostIp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="32" />
+                                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.hostIpPlaceholder]}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="{Binding RemoteHostIp, Converter={StaticResource StringEmptyToVisibility}}" />
+                                            </Grid>
+                                            <Grid Grid.Column="2">
+                                                <TextBox Style="{StaticResource StudioTextBoxStyle}" Text="{Binding RemotePin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="32" />
+                                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.pinPlaceholder]}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="{Binding RemotePin, Converter={StaticResource StringEmptyToVisibility}}" />
+                                            </Grid>
+                                        </Grid>
+
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.targetOutput]}"
+                                                   FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                                        <ComboBox Style="{StaticResource StudioComboBoxStyle}"
+                                                  ItemsSource="{Binding OutputDevices}"
+                                                  SelectedItem="{Binding SelectedClientOutput, Mode=TwoWay}"
+                                                  DisplayMemberPath="DisplayName"
+                                                  Margin="0,0,0,10" />
+
+                                        <!-- Remote Volume & Ear Separation (L/C/R) -->
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Slider Grid.Column="0" FlowDirection="LeftToRight" Style="{StaticResource StudioVolumeFaderStyle}" Minimum="0" Maximum="200" Value="{Binding ClientVolumePercent, Mode=TwoWay}" VerticalAlignment="Center" />
+                                            <Border Grid.Column="1" Style="{StaticResource StudioReadoutBadgeStyle}" MinWidth="48" Margin="8,0,0,0">
+                                                <TextBlock Text="{Binding ClientVolumeLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource VolumeReadoutTextBrush}" HorizontalAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.earBalance]}"
+                                                   FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,6,0">
+                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="L" Command="{Binding SetPanLeftCommand}" Width="24" Margin="0,0,2,0" />
+                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="C" Command="{Binding SetPanCenterCommand}" Width="24" Margin="0,0,2,0" />
+                                                <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="R" Command="{Binding SetPanRightCommand}" Width="24" />
+                                            </StackPanel>
+                                            <Slider Grid.Column="1" FlowDirection="LeftToRight" Style="{StaticResource StudioDelayFaderStyle}" Minimum="-1" Maximum="1" TickFrequency="0.05" Value="{Binding ClientPan, Mode=TwoWay}" VerticalAlignment="Center" />
+                                            <Border Grid.Column="2" Style="{StaticResource StudioReadoutBadgeStyle}" MinWidth="36" Margin="6,0,0,0">
+                                                <TextBlock Text="{Binding ClientPanLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentSkyBrush}" HorizontalAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+
+                                        <ProgressBar Style="{StaticResource StudioVuMeterStyle}" Value="{Binding ReceiverPeak, Mode=OneWay}" Margin="0,0,0,10" />
+
+                                        <Button Style="{StaticResource SecondaryActionButtonStyle}"
+                                                Command="{Binding ToggleClientCommand}"
+                                                Content="{Binding ClientButtonText}"
+                                                Height="36"
+                                                Margin="0,0,0,8" />
+
+                                        <TextBlock Text="{Binding ClientStatusText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding ReceiverMetricsText}" Visibility="{Binding ReceiverMetricsText, Converter={StaticResource StringToVisibility}}" FontSize="10.5" Foreground="{DynamicResource AccentGreenBrush}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ===============================================================
+                         TAB 5: SETTINGS, AUTOMATION, HOTKEYS & ABOUT
+                         =============================================================== -->
+                    <ScrollViewer Visibility="{Binding IsSettingsTab, Converter={StaticResource BoolToVisibility}}"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,4,0">
+                            <Border Background="{DynamicResource TransportDeckSurfaceBrush}"
+                                    BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="2.5" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Border Grid.Row="0" Margin="14,0" CornerRadius="0,0,2,2" Background="{DynamicResource BrandAccentHorizontalBrush}" />
+                                    <StackPanel Grid.Row="1" Margin="16,13,16,14">
+                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.header]}"
+                                                   FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentPurpleLightBrush}" />
+                                        <TextBlock Text="{Binding AppVersionText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Startup & Automation Card -->
+                            <Border Background="{DynamicResource ModuleSurfaceBrush}"
+                                    BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="16,14"
+                                    Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.automationTitle]}"
+                                               FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentSkyBrush}" Margin="0,0,0,10" />
+                                    <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                              IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                                              Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.startWithWindows]}"
+                                              Margin="0,0,0,10" />
+                                    <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                              IsChecked="{Binding AutoStartRouting, Mode=TwoWay}"
+                                              Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.autoStartRouting]}"
+                                              Margin="0,0,0,10" />
+                                    <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                              IsChecked="{Binding AutoTriggerOnMultiBluetooth, Mode=TwoWay}"
+                                              Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.autoTriggerBt]}"
+                                              Margin="0,0,0,10" />
+                                    <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                              IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"
+                                              Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.minimizeToTray]}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Global Hotkeys Card -->
+                            <Border Background="{DynamicResource ModuleSurfaceBrush}"
+                                    BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="16,14"
+                                    Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.hotkeysTitle]}"
+                                               FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentPurpleLightBrush}" Margin="0,0,0,10" />
+                                    <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                              IsChecked="{Binding HotkeysEnabled, Mode=TwoWay}"
+                                              Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.enableHotkeys]}"
+                                              Margin="0,0,0,10" />
+                                    <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="8" Padding="12,9">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.hkToggle]}" FontSize="11.5" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4" />
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.hkPresets]}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- About & Licenses Card -->
+                            <Border Background="{DynamicResource ModuleSurfaceBrush}"
+                                    BorderBrush="{DynamicResource ModuleBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="16,14">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.aboutTitle]}"
+                                               FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreenBrush}" Margin="0,0,0,8" />
+                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.aboutDesc]}"
+                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                    <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="8" Padding="11,8" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.licenseText]}"
+                                                       FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.trademarkDisclaimer]}"
+                                                       FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}"
+                                            Command="{Binding ToggleLicenseViewerCommand}"
+                                            Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.viewLicenses]}"
+                                            HorizontalAlignment="Left"
+                                            Height="28"
+                                            Padding="11,4" />
+
+                                    <Border Visibility="{Binding IsLicenseExpanded, Converter={StaticResource BoolToVisibility}}"
+                                            Background="{DynamicResource BgRecessedBrush}"
+                                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="10,8"
+                                            Margin="0,8,0,0"
+                                            MaxHeight="220">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                            <TextBox Text="{Binding ThirdPartyNoticesText, Mode=OneWay}"
+                                                     IsReadOnly="True"
+                                                     Background="Transparent"
+                                                     BorderThickness="0"
+                                                     Foreground="{DynamicResource TextSecondaryBrush}"
+                                                     FontFamily="Consolas, Courier New, monospace"
+                                                     FontSize="10.5"
+                                                     TextWrapping="Wrap" />
+                                        </ScrollViewer>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>
