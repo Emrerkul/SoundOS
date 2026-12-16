@@ -3,9 +3,20 @@
 **Zero-driver Windows multi-output audio router, per-app audio controller, spectral microphone denoiser, and cross-PC LAN audio bridge.**
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20(x64)-0078D6?logo=windows)](https://github.com/Emrerkul/SoundOS)
+[![Release](https://img.shields.io/github/v/release/Emrerkul/SoundOS?label=Download&color=2EA043)](https://github.com/Emrerkul/SoundOS/releases/latest)
 [![.NET](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![Languages](https://img.shields.io/badge/Languages-40%20(incl.%20RTL)-2EA043)](Locales/)
 [![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE)
+
+---
+
+## Download & Quick Start (No Installation Required)
+
+1. Go to the **[Latest Release](https://github.com/Emrerkul/SoundOS/releases/latest)** page.
+2. Download **`SoundOS-v1.1.0-win-x64.zip`** and extract it to any folder.
+3. Double-click **`SoundOS.exe`** — no `.NET` runtime installation or virtual audio drivers required.
+
+> **Windows SmartScreen Note:** Because this independent open release is not signed with a paid code-signing certificate, Windows Defender SmartScreen may display an *"Unrecognized app"* prompt on first launch. Click **More info → Run anyway**, or build directly from source below.
 
 ---
 
