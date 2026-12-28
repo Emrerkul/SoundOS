@@ -142,7 +142,7 @@ public sealed class SilentKeepAliveStream : IDisposable
 
         public int Read(float[] buffer, int offset, int count)
         {
-            Array.Clear(buffer, offset, count);
+            for (int i = 0; i < count; i++) buffer[offset+i] = 0f;
             return count;
         }
     }

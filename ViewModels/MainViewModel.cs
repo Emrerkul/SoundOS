@@ -136,6 +136,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ToggleLicenseViewerCommand = new RelayCommand(() => IsLicenseExpanded = !IsLicenseExpanded);
 
         _engine.DevicesChanged += OnEngineDevicesChanged;
+        SettingsService.SaveFailed += OnSaveFailed;
         _engine.RoutingStateChanged += OnEngineRoutingStateChanged;
         _engine.OutputDeviceError += OnEngineOutputDeviceError;
         _engine.BluetoothDeviceActivated += OnBluetoothDeviceActivated;
@@ -471,7 +472,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string AppVersionText => "SoundOS v1.1.0";
+    public string AppVersionText => "SoundOS v1.2.0";
 
     public bool IsLicenseExpanded
     {
@@ -528,6 +529,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (!_disposed)
         {
+            _syncShutdown?.Cancel();
             _ = ToggleRoutingAsync();
         }
     }
@@ -907,54 +909,102 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             : LocalizationService.Instance["sync.clickTestFailed"];
     }
 
+    private CancellationTokenSource? _syncShutdown;
+
     private async Task RunAutoSyncAsync()
     {
         if (_disposed || IsAutoSyncRunning) return;
-
-        string? primaryId = SelectedSourceDevice?.Id;
-        OutputDeviceViewModel? target = OutputDevices.FirstOrDefault(d => d.IsSelected && !d.IsPrimarySource);
-        if (string.IsNullOrEmpty(primaryId) || target is null)
+        var loc = LocalizationService.Instance;
+        string? source = SelectedSourceDevice?.Id;
+        var targets = OutputDevices.Where(d => d.IsSelected && !d.IsPrimarySource && !d.IsMuted && d.VolumeScalar > 0).ToArray();
+        if (source == null || targets.Length == 0)
         {
-            SyncStatusText = LocalizationService.Instance["sync.selectOutputFirst"];
+            SyncStatusText = loc["sync.selectOutputFirst"];
             return;
         }
 
+        using var cancellation = new CancellationTokenSource();
+        _syncShutdown = cancellation;
         IsAutoSyncRunning = true;
-        SyncStatusText = LocalizationService.Instance["sync.measuring"];
-
-        bool wasRouting = IsRouting;
-        if (wasRouting)
-        {
-            await Task.Run(() => _engine.StopRouting()).ConfigureAwait(false);
-        }
-
+        await _audioOpGate.WaitAsync();
+        var messages = new List<string>();
+        bool calibrated = false;
         try
         {
-            var result = await _syncAssistant.MeasureAutoSyncAsync(primaryId, target.Id).ConfigureAwait(false);
-            if (!_disposed && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+            if (_disposed) return;
+            if (!_engine.IsRouting || _engine.CaptureProcessId != null || _engine.SourceDeviceId != source)
             {
-                await _dispatcher.InvokeAsync(() =>
-                {
-                    if (result.Success && result.RawDeltaMs >= 0)
-                    {
-                        target.DelayMs = result.RecommendedDelayMs;
-                    }
-
-                    SyncStatusText = result.Message;
-                });
+                SyncStatusText = loc["sync.startRouting"];
+                return;
             }
+            _syncAssistant.StopClickTest();
+            var ct = cancellation.Token;
+            ct.ThrowIfCancellationRequested();
+            if (targets.Length == 2 && targets.All(d => d.DeviceType == AudioDeviceType.Bluetooth))
+            {
+                var a = targets[0];
+                var b = targets[1];
+                var initialA = a.ToEngineSettings();
+                var initialB = b.ToEngineSettings();
+                bool ValidPair() => !_disposed && _engine.IsRouting && SelectedSourceDevice?.Id == source &&
+                    OutputDevices.Contains(a) && OutputDevices.Contains(b) && a.IsSelected && b.IsSelected &&
+                    !a.IsMuted && !b.IsMuted && a.DelayMs == initialA.DelayMs && b.DelayMs == initialB.DelayMs;
+                SyncStatusText = loc["sync.pairMeasuring"];
+                var pair = await _syncAssistant.MeasurePairAsync(_engine, a.Id, b.Id, cancellationToken: ct);
+                ct.ThrowIfCancellationRequested();
+                if (!ValidPair()) { if (!_disposed) SyncStatusText = loc["sync.canceled"]; return; }
+                if (!pair.Success) { SyncStatusText = pair.Message; return; }
+                // Keep any common delay used to match a video, replace only the relative offset.
+                int common = Math.Min(Math.Min(initialA.DelayMs, initialB.DelayMs),
+                    OutputStreamPipeline.MaxDelayMs - Math.Abs(pair.RawDeltaMs));
+                a.DelayMs = common + Math.Max(0, -pair.RawDeltaMs);
+                b.DelayMs = common + Math.Max(0, pair.RawDeltaMs);
+                SyncStatusText = loc.Format("sync.pairDone", a.Name, a.DelayMs, b.Name, b.DelayMs);
+                return;
+            }
+            foreach (var target in targets)
+            {
+                int original = target.DelayMs;
+                bool Valid() => !_disposed && SelectedSourceDevice?.Id == source && OutputDevices.Contains(target)
+                    && target.IsSelected && !target.IsMuted && target.DelayMs == original && _engine.IsRouting;
+                if (!Valid()) break;
+                SyncStatusText = target.Name + " — " + loc["sync.measuring"];
+                int? first = null;
+                string message = loc["sync.noPulses"];
+                // Require consistent estimates at two different separations to reject room echoes.
+                foreach (int probe in new[] { 700, 950 })
+                {
+                    if (!_engine.SetCalibrationTarget(target.Id, probe)) break;
+                    calibrated = true;
+                    await Task.Delay(300, ct);
+                    if (!Valid()) break;
+                    var result = await _syncAssistant.MeasureRoutedAsync(source, probe, ct);
+                    ct.ThrowIfCancellationRequested();
+                    if (!Valid()) { message = loc["sync.canceled"]; break; }
+                    if (!result.Success) { message = result.Message; break; }
+                    if (first == null) { first = result.RawDeltaMs; continue; }
+                    if (Math.Abs(first.Value - result.RawDeltaMs) > 12)
+                    {
+                        message = loc["sync.unstable"];
+                        break;
+                    }
+                    int delta = (int)Math.Round((first.Value + result.RawDeltaMs) / 2.0);
+                    target.DelayMs = Math.Max(0, delta);
+                    message = delta < 0 ? loc.Format("sync.secondarySlower", -delta)
+                        : loc.Format("sync.measuredOk", delta, delta);
+                }
+                messages.Add(target.Name + " — " + message);
+            }
+            if (!_disposed) SyncStatusText = string.Join(Environment.NewLine, messages);
         }
+        catch (OperationCanceledException) { if (!_disposed) SyncStatusText = loc["sync.canceled"]; }
+        catch (Exception ex) { if (!_disposed) SyncStatusText = loc.Format("sync.failed", ex.Message); }
         finally
         {
-            if (wasRouting && !_disposed)
-            {
-                await Task.Run(() => _engine.StartRouting(ensureWindowsDefault: false)).ConfigureAwait(false);
-            }
-
-            if (!_disposed && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
-            {
-                await _dispatcher.InvokeAsync(() => IsAutoSyncRunning = false);
-            }
+            _syncShutdown = null;
+            if (calibrated && !_disposed) _engine.SetCalibrationTarget(null);
+            _audioOpGate.Release();
+            if (!_disposed) IsAutoSyncRunning = false;
         }
     }
 
@@ -1699,6 +1749,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    private void OnSaveFailed(string reason)
+    {
+        if (_dispatcher.HasShutdownStarted) return;
+        _ = _dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed) return;
+            HasStatusError = true;
+            StatusText = LocalizationService.Instance.Format("settings.saveFailed", reason);
+        });
+    }
+
     private void OnEngineRoutingStateChanged(bool isRouting, string message)
     {
         if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
@@ -1736,10 +1797,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (_disposed) return;
         _disposed = true;
 
+        _syncShutdown?.Cancel();
         _meterTimer.Stop();
         _meterTimer.Tick -= OnMeterTimerTick;
 
         SettingsService.FlushPending();
+        SettingsService.SaveFailed -= OnSaveFailed;
 
         LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
         ThemeService.Instance.ThemeChanged -= OnThemeChanged;

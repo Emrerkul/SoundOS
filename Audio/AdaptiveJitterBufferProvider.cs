@@ -136,44 +136,37 @@ public sealed class AdaptiveJitterBufferProvider : ISampleProvider
             return;
         }
 
-        if (_inputFormat.BitsPerSample == 16)
+        int width = _inputFormat.BitsPerSample / 8;
+        if (width is < 2 or > 4) return;
+        int length = count / width / _channels * _channels;
+        if (length == 0) return;
+        // Separate producer lock protects the reusable buffer without blocking playback during conversion.
+        lock (_conversionLock)
         {
-            int sampleCount = (count / 2 / _channels) * _channels;
-            if (sampleCount <= 0)
+            if (_conversion.Length < length) _conversion = new float[length];
+            Span<float> output = _conversion.AsSpan(0, length);
+            var input = buffer.AsSpan(offset, length * width);
+            if (width == 2)
             {
-                return;
+                var pcm = MemoryMarshal.Cast<byte, short>(input);
+                for (int i = 0; i < length; i++) output[i] = pcm[i] / 32768f;
             }
-
-            ReadOnlySpan<short> pcm16 = MemoryMarshal.Cast<byte, short>(buffer.AsSpan(offset, sampleCount * 2));
-            AddPcm16(pcm16);
-            return;
-        }
-
-        if (_inputFormat.BitsPerSample == 24)
-        {
-            int bytesPerFrame = 3 * _channels;
-            int frames = count / bytesPerFrame;
-            if (frames <= 0)
+            else if (width == 3)
             {
-                return;
+                for (int i = 0, j = 0; i < length; i++, j += 3)
+                    output[i] = (input[j] | (input[j+1] << 8) | ((sbyte)input[j+2] << 16)) / 8388608f;
             }
-
-            AddPcm24(buffer.AsSpan(offset, frames * bytesPerFrame), frames);
-            return;
-        }
-
-        if (_inputFormat.BitsPerSample == 32)
-        {
-            int sampleCount = (count / 4 / _channels) * _channels;
-            if (sampleCount <= 0)
+            else
             {
-                return;
+                var pcm = MemoryMarshal.Cast<byte, int>(input);
+                for (int i = 0; i < length; i++) output[i] = pcm[i] / 2147483648f;
             }
-
-            ReadOnlySpan<int> pcm32 = MemoryMarshal.Cast<byte, int>(buffer.AsSpan(offset, sampleCount * 4));
-            AddPcm32(pcm32);
+            AddSamples(output);
         }
     }
+
+    private readonly object _conversionLock = new();
+    private float[] _conversion = Array.Empty<float>();
 
     public void AddSamples(ReadOnlySpan<float> samples)
     {
@@ -454,46 +447,6 @@ public sealed class AdaptiveJitterBufferProvider : ISampleProvider
         _readFrame = 0;
         _availableFrames = 0;
         _fracOffset = 0.0;
-    }
-
-    private void AddPcm16(ReadOnlySpan<short> pcm16)
-    {
-        const float scale = 1.0f / 32768.0f;
-        float[] temp = new float[pcm16.Length];
-        for (int i = 0; i < pcm16.Length; i++)
-        {
-            temp[i] = pcm16[i] * scale;
-        }
-
-        AddSamples(temp);
-    }
-
-    private void AddPcm24(ReadOnlySpan<byte> bytes, int frames)
-    {
-        const float scale = 1.0f / 8388608.0f;
-        int sampleCount = frames * _channels;
-        float[] temp = new float[sampleCount];
-        int bi = 0;
-        for (int i = 0; i < sampleCount; i++)
-        {
-            int sample = bytes[bi] | (bytes[bi + 1] << 8) | ((sbyte)bytes[bi + 2] << 16);
-            temp[i] = sample * scale;
-            bi += 3;
-        }
-
-        AddSamples(temp);
-    }
-
-    private void AddPcm32(ReadOnlySpan<int> pcm32)
-    {
-        const float scale = 1.0f / 2147483648.0f;
-        float[] temp = new float[pcm32.Length];
-        for (int i = 0; i < pcm32.Length; i++)
-        {
-            temp[i] = pcm32[i] * scale;
-        }
-
-        AddSamples(temp);
     }
 
     private int MsToFrames(int ms) => Math.Max(1, (int)Math.Ceiling(_sampleRate * (ms / 1000.0)));

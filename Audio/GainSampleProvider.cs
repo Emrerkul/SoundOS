@@ -21,8 +21,11 @@ public sealed class GainSampleProvider : ISampleProvider
     private int _isMono;
     private float _peakLevel;
 
-    public GainSampleProvider(ISampleProvider source)
+    private readonly EqualizerSampleProvider? _equalizer;
+
+    public GainSampleProvider(ISampleProvider source, EqualizerSampleProvider? equalizer = null)
     {
+        _equalizer = equalizer;
         _source = source ?? throw new ArgumentNullException(nameof(source));
         WaveFormat = source.WaveFormat;
         _channels = Math.Max(1, WaveFormat.Channels);
@@ -74,110 +77,54 @@ public sealed class GainSampleProvider : ISampleProvider
             return samplesRead;
         }
 
-        if (IsMuted)
-        {
-            Array.Clear(buffer, offset, samplesRead);
-            Volatile.Write(ref _peakLevel, 0.0f);
-            return samplesRead;
-        }
-
         float gain = Volume;
-        if (gain <= 0.0001f)
+        if (IsMuted || gain <= 0.0001f)
         {
-            Array.Clear(buffer, offset, samplesRead);
+            // NAudio WaveBuffer can expose byte[] storage as float[]. Array.Clear
+            // would count bytes in that case, leaving most samples audible.
+            for (int i = 0; i < samplesRead; i++) buffer[offset+i] = 0f;
             Volatile.Write(ref _peakLevel, 0.0f);
             return samplesRead;
         }
 
         float pan = Pan;
         bool isMono = IsMono;
-        bool hasPan = _channels >= 2 && Math.Abs(pan) > 0.005f;
-        bool applyLimiter = gain > 1.001f;
-
-        // Constant-headroom balance: Pan = -1 -> L=1, R=0; Pan = 0 -> L=1, R=1; Pan = +1 -> L=0, R=1.
-        float leftGain = gain * (pan > 0f ? 1.0f - pan : 1.0f);
-        float rightGain = gain * (pan < 0f ? 1.0f + pan : 1.0f);
-
-        float blockPeak = 0.0f;
-
-        if (_channels == 2 && (isMono || hasPan || applyLimiter || Math.Abs(gain - 1.0f) > 0.0005f))
+        bool limit = gain > 1f || _equalizer?.IsProcessing == true;
+        float leftGain = gain * (1f - Math.Max(0f, pan));
+        float rightGain = gain * (1f + Math.Min(0f, pan));
+        float blockPeak = 0;
+        int end = offset + samplesRead;
+        for (int i = offset; i < end; i += _channels)
         {
-            int end = offset + (samplesRead & ~1);
-            for (int i = offset; i < end; i += 2)
+            int length = Math.Min(_channels, end - i);
+            float mono = 0;
+            if (isMono)
             {
-                float l = buffer[i];
-                float r = buffer[i + 1];
-
-                if (isMono)
-                {
-                    float m = (l + r) * 0.5f;
-                    l = m;
-                    r = m;
-                }
-
-                l *= leftGain;
-                r *= rightGain;
-
-                if (applyLimiter)
-                {
-                    l = SoftLimit(l);
-                    r = SoftLimit(r);
-                }
-
-                buffer[i] = l;
-                buffer[i + 1] = r;
-
-                float al = MathF.Abs(l);
-                float ar = MathF.Abs(r);
-                if (al > blockPeak) blockPeak = al;
-                if (ar > blockPeak) blockPeak = ar;
+                var (left, right) = ChannelMix.Stereo(buffer.AsSpan(i, length));
+                mono = (left + right) * 0.5f;
             }
-        }
-        else if (_channels > 2 && isMono)
-        {
-            int frames = samplesRead / _channels;
-            float invCh = 1.0f / _channels;
-            int idx = offset;
-            for (int f = 0; f < frames; f++)
+            for (int ch = 0; ch < length; ch++)
             {
-                float sum = 0.0f;
-                for (int ch = 0; ch < _channels; ch++)
+                // Front and surround pairs follow pan. Center/LFE have no side.
+                float scale = gain;
+                if (_channels > 1 && pan != 0)
                 {
-                    sum += buffer[idx + ch];
+                    int side = _channels switch
+                    {
+                        5 when ch >= 3 => ch - 1,
+                        7 when ch >= 5 => ch - 1,
+                        7 when ch == 4 => -1,
+                        >= 3 and not 4 when ch is 2 or 3 => -1,
+                        _ => ch
+                    };
+                    scale = side < 0 ? gain * (1 - Math.Abs(pan))
+                        : (side & 1) == 0 ? leftGain : rightGain;
                 }
-
-                float m = sum * invCh * gain;
-                if (applyLimiter)
-                {
-                    m = SoftLimit(m);
-                }
-
-                float am = MathF.Abs(m);
-                if (am > blockPeak) blockPeak = am;
-
-                for (int ch = 0; ch < _channels; ch++)
-                {
-                    buffer[idx + ch] = m;
-                }
-
-                idx += _channels;
-            }
-        }
-        else
-        {
-            bool scaleGain = Math.Abs(gain - 1.0f) > 0.0005f;
-            int end = offset + samplesRead;
-            for (int i = offset; i < end; i++)
-            {
-                float s = scaleGain ? buffer[i] * gain : buffer[i];
-                if (applyLimiter)
-                {
-                    s = SoftLimit(s);
-                }
-
-                buffer[i] = s;
-                float a = MathF.Abs(s);
-                if (a > blockPeak) blockPeak = a;
+                float sample = (isMono ? mono : buffer[i+ch]) * scale;
+                if (limit) sample = SoftLimit(sample);
+                sample = float.IsFinite(sample) ? Math.Clamp(sample,-1f,1f) : 0;
+                buffer[i+ch] = sample;
+                blockPeak = Math.Max(blockPeak, Math.Abs(sample));
             }
         }
 

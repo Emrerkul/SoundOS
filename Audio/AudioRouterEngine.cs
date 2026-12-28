@@ -45,6 +45,7 @@ public sealed class AudioRouterEngine : IDisposable
     private readonly Dictionary<string, (int Count, DateTime LastAttemptUtc)> _outputRecoveryCounts = new(StringComparer.OrdinalIgnoreCase);
 
     private volatile OutputStreamPipeline[] _pipelineSnapshot = Array.Empty<OutputStreamPipeline>();
+    private volatile PairProbe? _pairProbe;
     private LowLatencyLoopbackCapture? _capture;
     private ProcessLoopbackCapture? _processCapture;
     private MMDevice? _captureDevice;
@@ -466,6 +467,55 @@ public sealed class AudioRouterEngine : IDisposable
         }
     }
 
+    internal PairProbe BeginPair(string first, string second, bool keepDelay)
+    {
+        lock (_stateLock)
+        {
+            if (_pairProbe != null || !_isRouting || _captureProcessId.HasValue || _captureFormat == null ||
+                !_pipelines.TryGetValue(first, out var a) || !_pipelines.TryGetValue(second, out var b) || a == b)
+                throw new InvalidOperationException("Two active outputs are required.");
+            var probe = new PairProbe(a,b,_captureFormat.SampleRate,_captureFormat.Channels);
+            if (!keepDelay)
+            {
+                a.SetDelayMs(0);
+                b.SetDelayMs(0);
+            }
+            _pairProbe = probe;
+            return probe;
+        }
+    }
+
+    internal bool EndPair(PairProbe probe)
+    {
+        lock (_stateLock)
+        {
+            if (_pairProbe != probe) return false;
+            _pairProbe = null;
+            foreach (var pipeline in new[] {probe.First, probe.Second})
+                if (_desiredOutputs.TryGetValue(pipeline.DeviceId, out var settings))
+                    pipeline.SetDelayMs(settings.DelayMs);
+            return probe.Stable && _pipelineSnapshot.Contains(probe.First) && _pipelineSnapshot.Contains(probe.Second);
+        }
+    }
+
+    // Override live DSP controls only. Never write the probe delay to a saved device profile.
+    internal bool SetCalibrationTarget(string? id, int probeMs = 0)
+    {
+        lock (_stateLock)
+        {
+            if (id != null && (!_isRouting || _captureProcessId != null || !_pipelines.ContainsKey(id)))
+                return false;
+            foreach (var (key, pipeline) in _pipelines)
+            {
+                if (!_desiredOutputs.TryGetValue(key, out var settings)) continue;
+                bool target = string.Equals(key, id, StringComparison.OrdinalIgnoreCase);
+                pipeline.SetMuted(settings.IsMuted || (id != null && !target));
+                pipeline.SetDelayMs(target ? probeMs : settings.DelayMs);
+            }
+            return true;
+        }
+    }
+
     public OutputPipelineMetrics GetOutputMetrics(string deviceId)
     {
         OutputStreamPipeline[] snapshot = _pipelineSnapshot;
@@ -659,10 +709,13 @@ public sealed class AudioRouterEngine : IDisposable
                 // during quiet gaps so loopback never stalls and Bluetooth A2DP stays awake.
                 _keepAliveStream = SilentKeepAliveStream.TryStart(_deviceEnumerator, targetSourceId);
 
+                // Event-driven loopback is supported from Windows 10 1703. Extra capacity
+                // absorbs scheduling stalls without sleeping for half the buffer each poll.
+                bool events = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 15063);
                 _capture = new LowLatencyLoopbackCapture(
                     _captureDevice,
-                    useEventSync: false,
-                    audioBufferMillisecondsLength: LowLatencyLoopbackCapture.DefaultBufferMilliseconds);
+                    useEventSync: events,
+                    audioBufferMillisecondsLength: events ? 80 : LowLatencyLoopbackCapture.DefaultBufferMilliseconds);
                 _captureFormat = _capture.WaveFormat;
                 _capture.DataAvailable += OnCaptureDataAvailable;
                 _capture.RecordingStopped += OnCaptureRecordingStopped;
@@ -773,6 +826,7 @@ public sealed class AudioRouterEngine : IDisposable
     private void CleanupCaptureAndPipelinesLocked()
     {
         _routingGeneration++;
+        _pairProbe = null;
         _isRouting = false;
         _captureFormat = null;
 
@@ -914,10 +968,14 @@ public sealed class AudioRouterEngine : IDisposable
         }
 
         OutputStreamPipeline[] snapshot = _pipelineSnapshot;
+        var probe = _pairProbe;
+        int frames = probe == null ? 0 : e.BytesRecorded / Math.Max(1, (int)(_captureFormat?.BlockAlign ?? 1));
         for (int i = 0; i < snapshot.Length; i++)
         {
+            if (probe != null && probe.Write(snapshot[i], frames)) continue;
             snapshot[i].WriteCapturedAudio(e.Buffer, 0, e.BytesRecorded);
         }
+        probe?.Advance(frames);
     }
 
     private void OnCaptureRecordingStopped(object? sender, StoppedEventArgs e)

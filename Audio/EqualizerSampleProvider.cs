@@ -61,6 +61,8 @@ public sealed class EqualizerSampleProvider : ISampleProvider
 
     public WaveFormat WaveFormat { get; }
 
+    internal bool IsProcessing => _isEnabled && _hasAnyActiveBand;
+
     public bool IsEnabled
     {
         get => _isEnabled;

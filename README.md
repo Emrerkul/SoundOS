@@ -10,15 +10,13 @@
 
 ---
 
-## Download & Quick Start (No Installation Required)
+## Download SoundOS v1.2.0 for Windows x64
 
-1. Go to the **[Latest Release](https://github.com/Emrerkul/SoundOS/releases/latest)** page.
-2. Download **`SoundOS-v1.1.0-win-x64.zip`** and extract it to any folder.
-3. Double-click **`SoundOS.exe`** — no `.NET` runtime installation or virtual audio drivers required.
+[Download the Windows ZIP](https://github.com/Emrerkul/SoundOS/releases/download/v1.2.0/SoundOS-1.2.0-win-x64.zip). Extract the archive and run **SoundOS.exe**. The .NET runtime is included. For DeviceConnect, update both PCs to v1.2.0.
 
-> **Windows SmartScreen Note:** Because this independent open release is not signed with a paid code-signing certificate, Windows Defender SmartScreen may display an *"Unrecognized app"* prompt on first launch. Click **More info → Run anyway**, or build directly from source below.
-
----
+Run the offline regression suite with
+`dotnet run --project Tests -c Release` on Windows with .NET 8. The tests do not open
+speakers or microphones. For hardware validation use a low playback level first.
 
 ## Overview
 
@@ -46,7 +44,8 @@ Beyond multi-output playback, SoundOS includes a full real-time DSP suite, per-a
 
 ### Synchronization Assistant
 * **Metronome Click Test:** Plays crisp transient clicks through all routed outputs so you can dial each delay slider by ear until they merge into a single beat.
-* **Acoustic Auto-Sync via Microphone:** Plays sequential test chirps through primary and secondary outputs, records them via your PC microphone, and automatically measures and applies the exact acoustic latency offset in milliseconds.
+* **Dual Bluetooth sync:** Select a separate source, enable exactly two unmuted Bluetooth outputs, pause playback and place one earbud from each near the PC microphone. Auto-Sync compares the routed earbuds using three alternating chirp pairs. Two estimates must agree within 12 ms. This aligns the headphones with each other, independently of the primary speaker. The primary speaker is not delayed.
+* **Acoustic Auto-Sync via Microphone** (other configurations): Start system routing, pause music and place all audible outputs near the mic. Each unmuted secondary is measured separately through the running audio pipeline with 700 and 950 ms probe delays. Estimates must agree within 12 ms. If the secondary lags, its added delay is cleared and the app recommends switching the primary. Stop routing to cancel. Single-app sharing must be off.
 
 ### Per-Application Audio Control & Multi-Share
 * **Per-App Output Routing:** Assign individual running apps (Spotify, Chrome, Discord, games, etc.) to specific Windows playback devices using Windows' per-app audio policy interface (`IAudioPolicyConfigFactory`), with per-app mute and one-click reset.
@@ -60,7 +59,7 @@ Beyond multi-output playback, SoundOS includes a full real-time DSP suite, per-a
 * **4 Strength Levels & Live Comparison:** Switch between *Light, Medium, High, Aggressive*, toggle instant **Raw vs. Clean Bypass**, and route cleaned audio to headphones for monitoring or a virtual cable (e.g., VB-Cable) for Discord, Zoom, or OBS.
 
 ### DeviceConnect — Cross-PC LAN Audio Bridge
-* **Local Wi-Fi / LAN Audio Streaming:** Stream system audio from one Windows PC (**Host**) to another Windows PC (**Receiver**) over your local network with **TCP 6-digit PIN authentication** and low-latency **16-bit PCM UDP** audio packets.
+* **Local Wi-Fi / LAN Audio Streaming:** Use v1.2.0 on both PCs. The new protocol is incompatible with v1.1.0. Start the host, then enter its IP, six-digit PIN and 32-character TLS code on the receiver. Copy the code directly from the host display over a trusted channel. A new code is created each time hosting starts. Five failed PIN attempts in a minute pause pairing for up to one minute. Audio uses ordered PCM16 over TLS/TCP port 47820. Packet retransmission can increase latency on unreliable Wi-Fi. Each receiver has a bounded queue that discards stale audio if it falls behind.
 * **Receiver Mixing Controls:** Adaptive jitter buffering, 0–200% gain, mono mixdown, and **Left / Center / Right ear separation** (e.g., listen to PC 1 in your left ear and PC 2 in your right ear on the same headset).
 
 ### Automation, Hotkeys, Themes & Localization
@@ -77,7 +76,7 @@ Beyond multi-output playback, SoundOS includes a full real-time DSP suite, per-a
 
 * **Operating System:** Windows 10 (64-bit) or Windows 11 (64-bit)
   * *Per-App Output Routing* requires Windows 10 1803+ / Windows 11.
-  * *Single-App Multi-Share (Process Loopback)* requires Windows 10 Build 20348+ or Windows 11.
+  * *Single-App Multi-Share (Process Loopback)* requires build 20348 or newer. **Windows 10 22H2 (build 19045) does not support this feature.** Use Windows 11 for single-app sharing. System-wide multi-output routing is separate.
 * **Build Tools (to compile from source):** [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on Windows.
 * **Dependencies:** Only one NuGet package — [NAudio 2.2.1](https://github.com/naudio/NAudio) (MIT License). All DSP, COM/WinRT interop, LAN streaming, and custom UI controls are implemented natively in C# and XAML.
 
@@ -117,7 +116,7 @@ SoundOS/
 │   ├── GainSampleProvider.cs           # 0–200% gain, soft-knee limiter, stereo pan, mono & VU metering
 │   ├── DelaySampleProvider.cs          # Click-free circular delay line
 │   ├── SyncAssistantService.cs         # Metronome click test & acoustic microphone auto-sync
-│   ├── LanDeviceConnectService.cs      # TCP PIN-paired + UDP PCM cross-PC LAN audio bridge
+│   ├── LanDeviceConnectService.cs      # TLS PIN-paired PCM cross-PC LAN audio bridge
 │   └── ...                             # Loopback wrapper, keep-alive stream, 1 ms multimedia timer
 ├── Services/                           # Global hotkeys, single instance, tray icon, theme, startup, settings
 ├── ViewModels/                         # MVVM state management (Main, AppRouting, OutputDevice, Tools)

@@ -60,6 +60,7 @@ public sealed class AppSettings
 /// </summary>
 public static class SettingsService
 {
+    public static event Action<string>? SaveFailed;
     private static readonly object SaveLock = new();
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -143,19 +144,21 @@ public static class SettingsService
         }
     }
 
-    private static void WriteNowLocked(AppSettings settings)
+    private static void WriteNowLocked(AppSettings settings) => WriteFile(settings, SettingsFilePath);
+
+    internal static void WriteFile(AppSettings settings, string path)
     {
         try
         {
-            Directory.CreateDirectory(SettingsDirectory);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             string json = JsonSerializer.Serialize(settings, JsonOptions);
-            string tempPath = SettingsFilePath + ".tmp";
+            string tempPath = path + ".tmp";
             File.WriteAllText(tempPath, json);
-            File.Move(tempPath, SettingsFilePath, overwrite: true);
+            File.Move(tempPath, path, overwrite: true);
         }
-        catch
+        catch (Exception ex)
         {
-            // Never interrupt UI flow if AppData write fails.
+            SaveFailed?.Invoke(ex.Message);
         }
     }
 }

@@ -14,7 +14,8 @@
     <Authors>SoundOS</Authors>
     <Copyright>Copyright © 2026 SoundOS</Copyright>
     <Description>Route Windows system audio to multiple output devices simultaneously with per-device volume and latency compensation.</Description>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**</DefaultItemExcludes>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
@@ -38,6 +39,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Regression" />
     <PackageReference Include="NAudio" Version="2.2.1" />
   </ItemGroup>
 

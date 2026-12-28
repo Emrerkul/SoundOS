@@ -1,11 +1,12 @@
-using System.Buffers.Binary;
+using System.Net.Security;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
-using System.Text;
 using MultiAudioRouter.Localization;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
@@ -16,7 +17,7 @@ namespace MultiAudioRouter.Audio;
 /// <summary>
 /// Cross-PC LAN/Wi-Fi Audio Bridge ("DeviceConnect"):
 /// - Host (Sender) mode: Captures local system audio via low-latency WASAPI loopback and streams
-///   compact 16-bit PCM UDP packets over local Wi-Fi to PIN-authenticated receiver PC(s).
+///   compact 16-bit PCM over authenticated TLS over local Wi-Fi to PIN-authenticated receiver PC(s).
 /// - Client (Receiver) mode: Connects to a Host PC via IP + 6-digit PIN and plays the remote PC's
 ///   audio into any local output device with adaptive jitter buffering, independent volume (0–200%),
 ///   stereo Pan (Left Ear / Center / Right Ear separation), and live VU metering.
@@ -25,32 +26,27 @@ namespace MultiAudioRouter.Audio;
 public sealed class LanDeviceConnectService : IDisposable
 {
     public const int ControlPort = 47820;
-    private const uint PacketMagic = 0x56415753; // "SWAV"
-    private const int HeaderBytes = 12;
-    private const int MaxPayloadBytes = 1152; // Divisible by 4 (stereo 16-bit frame) and safely under Ethernet/Wi-Fi MTU
-
+    private readonly SemaphoreSlim _connections = new(16);
+    private X509Certificate2? _identity;
+    public string HostCode { get; private set; } = string.Empty;
     private readonly object _hostLock = new();
     private readonly object _clientLock = new();
 
     // Host state
     private TcpListener? _tcpListener;
-    private UdpClient? _hostUdp;
     private CancellationTokenSource? _hostCts;
     private MMDevice? _hostCaptureDevice;
     private LowLatencyLoopbackCapture? _hostCapture;
     private SilentKeepAliveStream? _hostKeepAlive;
-    private readonly ConcurrentDictionary<string, IPEndPoint> _connectedClients = new();
+    private readonly ConcurrentDictionary<LanSession, byte> _connectedClients = new();
     private byte[] _pcm16Scratch = new byte[16384];
-    private readonly byte[] _udpPacketScratch = new byte[HeaderBytes + MaxPayloadBytes];
     private string _hostPin = GeneratePin();
-    private uint _hostSeq;
     private int _hostSampleRate = 48000;
     private int _hostChannels = 2;
     private volatile bool _isHosting;
 
     // Client state
-    private UdpClient? _clientUdp;
-    private string? _connectedHostIp;
+    private TcpClient? _connection;
     private CancellationTokenSource? _clientCts;
     private MMDevice? _clientOutputDevice;
     private WasapiOut? _clientWasapiOut;
@@ -146,17 +142,17 @@ public sealed class LanDeviceConnectService : IDisposable
                 _hostChannels = Math.Clamp(_hostCapture.WaveFormat.Channels, 1, 2);
                 _hostCapture.DataAvailable += OnHostCaptureData;
 
-                _hostUdp = new UdpClient(AddressFamily.InterNetwork);
+                _identity = LanSession.CreateIdentity();
+                HostCode = LanSession.Code(_identity);
                 _tcpListener = new TcpListener(IPAddress.Any, ControlPort);
                 _tcpListener.Start();
 
                 _hostCts = new CancellationTokenSource();
-                _hostSeq = 0;
                 _connectedClients.Clear();
                 _isHosting = true;
 
                 _hostCapture.StartRecording();
-                _ = Task.Run(() => HostAcceptLoopAsync(_tcpListener, _hostCts.Token));
+                _ = HostAcceptLoopAsync(_tcpListener, _identity, _hostCts.Token);
 
                 message = LocalizationService.Instance.Format("lan.hostingStatus", GetLocalLanAddresses(), ControlPort, _hostPin);
             }
@@ -191,6 +187,7 @@ public sealed class LanDeviceConnectService : IDisposable
     public async Task<(bool Success, string Message)> StartClientAsync(
         string hostIp,
         string pin,
+        string hostCode,
         string outputDeviceId,
         float volume,
         float pan,
@@ -212,45 +209,21 @@ public sealed class LanDeviceConnectService : IDisposable
 
         return await Task.Run(async () =>
         {
-            UdpClient? udp = null;
             TcpClient? tcp = null;
+            SslStream? tls = null;
             try
             {
-                udp = new UdpClient(0, AddressFamily.InterNetwork);
-                int localUdpPort = ((IPEndPoint)udp.Client.LocalEndPoint!).Port;
-
-                tcp = new TcpClient();
-                using var connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
-                await tcp.ConnectAsync(trimmedIp, ControlPort, connectCts.Token).ConfigureAwait(false);
-
-                using NetworkStream stream = tcp.GetStream();
-                stream.ReadTimeout = 3000;
-                stream.WriteTimeout = 3000;
-
-                string hello = $"SOUNDOS1|{trimmedPin}|{localUdpPort}\n";
-                byte[] helloBytes = Encoding.UTF8.GetBytes(hello);
-                await stream.WriteAsync(helloBytes, connectCts.Token).ConfigureAwait(false);
-                await stream.FlushAsync(connectCts.Token).ConfigureAwait(false);
-
-                using var reader = new StreamReader(stream, Encoding.UTF8, leaveOpen: true);
-                string? response = await reader.ReadLineAsync(connectCts.Token).ConfigureAwait(false);
-                if (string.IsNullOrWhiteSpace(response) || !response.StartsWith("OK|", StringComparison.Ordinal))
-                {
-                    udp.Dispose();
-                    string err = LocalizationService.Instance["lan.invalidPin"];
-                    ClientStateChanged?.Invoke(false, err);
-                    return (false, err);
-                }
-
-                string[] parts = response.Split('|');
-                int sampleRate = parts.Length >= 2 && int.TryParse(parts[1], out int sr) ? Math.Clamp(sr, 8000, 192000) : 48000;
-                int channels = parts.Length >= 3 && int.TryParse(parts[2], out int ch) ? Math.Clamp(ch, 1, 2) : 2;
+                tcp = new TcpClient { NoDelay = true };
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                await tcp.ConnectAsync(trimmedIp, ControlPort, timeout.Token).ConfigureAwait(false);
+                tls = new SslStream(tcp.GetStream());
+                var (sampleRate, channels) = await LanSession.ConnectAsync(tls, hostCode, trimmedPin, timeout.Token)
+                    .ConfigureAwait(false);
 
                 lock (_clientLock)
                 {
                     if (_disposed)
                     {
-                        udp.Dispose();
                         return (false, "Service disposed.");
                     }
 
@@ -301,14 +274,17 @@ public sealed class LanDeviceConnectService : IDisposable
                     _clientWasapiOut.Init(_clientGain);
                     _clientWasapiOut.Play();
 
-                    _clientUdp = udp;
-                    _connectedHostIp = trimmedIp;
-                    udp = null;
+                    _connection = tcp;
                     _clientCts = new CancellationTokenSource();
                     Interlocked.Exchange(ref _receivedPackets, 0);
                     _isReceiving = true;
-
-                    _ = Task.Run(() => ClientReceiveLoopAsync(_clientUdp, _clientCts.Token));
+                    var receiver = tls;
+                    var connection = tcp;
+                    var token = _clientCts.Token;
+                    var jitter = _clientJitter;
+                    tcp = null;
+                    tls = null;
+                    _ = Task.Run(() => ClientReceiveLoopAsync(connection, receiver, jitter, channels, token));
                 }
 
                 string msg = LocalizationService.Instance.Format("lan.connectedStatus", trimmedIp, $"{sampleRate / 1000.0:0.#}");
@@ -317,13 +293,14 @@ public sealed class LanDeviceConnectService : IDisposable
             }
             catch (Exception ex)
             {
-                try { udp?.Dispose(); } catch { }
+                lock (_clientLock) { CleanupClientLocked(); }
                 string msg = LocalizationService.Instance.Format("lan.connectFailed", ex.Message);
                 ClientStateChanged?.Invoke(false, msg);
                 return (false, msg);
             }
             finally
             {
+                tls?.Dispose();
                 try { tcp?.Dispose(); } catch { }
             }
         });
@@ -332,42 +309,13 @@ public sealed class LanDeviceConnectService : IDisposable
     public void StopClient()
     {
         bool wasReceiving;
-        string? hostIp;
         lock (_clientLock)
         {
             wasReceiving = _isReceiving;
-            hostIp = _connectedHostIp;
             CleanupClientLocked();
         }
-
-        if (wasReceiving && !string.IsNullOrWhiteSpace(hostIp))
-        {
-            // Best-effort BYE notice so Host immediately decrements ConnectedClientCount.
-            _ = Task.Run(() => TrySendByeNotice(hostIp));
-        }
-
         if (wasReceiving)
-        {
             ClientStateChanged?.Invoke(false, LocalizationService.Instance["lan.disconnectedStatus"]);
-        }
-    }
-
-    private static void TrySendByeNotice(string hostIp)
-    {
-        try
-        {
-            using var tcp = new TcpClient();
-            if (tcp.ConnectAsync(hostIp, ControlPort).Wait(500))
-            {
-                using NetworkStream stream = tcp.GetStream();
-                byte[] bye = Encoding.UTF8.GetBytes("SOUNDOS_BYE\n");
-                stream.Write(bye, 0, bye.Length);
-                stream.Flush();
-            }
-        }
-        catch
-        {
-        }
     }
 
     public void UpdateClientAudio(float volume, float pan, bool isMono)
@@ -384,79 +332,54 @@ public sealed class LanDeviceConnectService : IDisposable
         }
     }
 
-    private async Task HostAcceptLoopAsync(TcpListener listener, CancellationToken ct)
+    private async Task HostAcceptLoopAsync(TcpListener listener, X509Certificate2 identity, CancellationToken ct)
     {
+        var gate = new PairingGate();
         try
         {
-            while (!ct.IsCancellationRequested && _isHosting)
+            while (!ct.IsCancellationRequested)
             {
-                TcpClient client = await listener.AcceptTcpClientAsync(ct).ConfigureAwait(false);
-                _ = Task.Run(() => HandleHostHandshakeAsync(client, ct), ct);
+                var client = await listener.AcceptTcpClientAsync(ct).ConfigureAwait(false);
+                if (!_connections.Wait(0)) { client.Dispose(); continue; }
+                _ = ServeAsync(client, identity, gate, ct);
             }
         }
-        catch (OperationCanceledException) { }
-        catch (ObjectDisposedException) { }
-        catch (SocketException) { }
-        catch { }
+        catch (Exception) when (ct.IsCancellationRequested) { }
+        catch (SocketException) { if (!ct.IsCancellationRequested) StopHost(); }
     }
 
-    private async Task HandleHostHandshakeAsync(TcpClient client, CancellationToken ct)
+    private async Task ServeAsync(TcpClient client, X509Certificate2 cert, PairingGate gate, CancellationToken ct)
     {
+        using var session = new LanSession();
         try
         {
-            using (client)
-            using (NetworkStream stream = client.GetStream())
-            using (var reader = new StreamReader(stream, Encoding.UTF8, leaveOpen: true))
+            client.NoDelay = true;
+            using var tls = new SslStream(client.GetStream());
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            if (!await LanSession.AcceptAsync(tls, cert, gate, _hostPin, _hostSampleRate, _hostChannels,
+                    timeout.Token).ConfigureAwait(false)) return;
+            lock (_hostLock)
             {
-                string? line = await reader.ReadLineAsync(ct).ConfigureAwait(false);
-                if (string.IsNullOrWhiteSpace(line))
-                {
-                    return;
-                }
-
-                if (string.Equals(line, "SOUNDOS_BYE", StringComparison.Ordinal))
-                {
-                    if (client.Client.RemoteEndPoint is IPEndPoint byeEp &&
-                        _connectedClients.TryRemove(byeEp.Address.ToString(), out _))
-                    {
-                        string status = _connectedClients.IsEmpty
-                            ? LocalizationService.Instance.Format("lan.hostingStatus", GetLocalLanAddresses(), ControlPort, _hostPin)
-                            : LocalizationService.Instance.Format("lan.streamingStatus", _connectedClients.Count, _hostPin);
-                        HostStateChanged?.Invoke(true, status);
-                    }
-
-                    return;
-                }
-
-                string[] parts = line.Split('|');
-                if (parts.Length < 3 ||
-                    (parts[0] != "SOUNDOS1" && parts[0] != "SPLITWAVE1") ||
-                    !string.Equals(parts[1], _hostPin, StringComparison.Ordinal) ||
-                    !int.TryParse(parts[2], out int udpPort) ||
-                    udpPort is < 1024 or > 65535)
-                {
-                    byte[] err = Encoding.UTF8.GetBytes("ERR|Invalid PIN\n");
-                    await stream.WriteAsync(err, ct).ConfigureAwait(false);
-                    return;
-                }
-
-                if (client.Client.RemoteEndPoint is IPEndPoint remoteEp)
-                {
-                    var target = new IPEndPoint(remoteEp.Address, udpPort);
-                    _connectedClients[remoteEp.Address.ToString()] = target;
-
-                    byte[] ok = Encoding.UTF8.GetBytes($"OK|{_hostSampleRate}|{_hostChannels}\n");
-                    await stream.WriteAsync(ok, ct).ConfigureAwait(false);
-                    await stream.FlushAsync(ct).ConfigureAwait(false);
-
-                    HostStateChanged?.Invoke(
-                        true,
-                        LocalizationService.Instance.Format("lan.streamingStatus", _connectedClients.Count, _hostPin));
-                }
+                if (ct.IsCancellationRequested || !_isHosting) return;
+                _connectedClients.TryAdd(session, 0);
             }
+            NotifyHostClientCountChangedAsync();
+            using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            Task sending = session.SendAsync(tls, lifetime.Token);
+            Task reading = tls.ReadAsync(new byte[1].AsMemory(), lifetime.Token).AsTask();
+            await Task.WhenAny(sending, reading).ConfigureAwait(false);
+            lifetime.Cancel();
+            client.Dispose();
+            await Task.WhenAll(sending, reading).ConfigureAwait(false);
         }
-        catch
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException
+            or ObjectDisposedException or System.Security.Authentication.AuthenticationException) { }
+        finally
         {
+            client.Dispose();
+            if (_connectedClients.TryRemove(session, out _)) NotifyHostClientCountChangedAsync();
+            _connections.Release();
         }
     }
 
@@ -467,9 +390,8 @@ public sealed class LanDeviceConnectService : IDisposable
             return;
         }
 
-        UdpClient? udp = _hostUdp;
         LowLatencyLoopbackCapture? cap = _hostCapture;
-        if (udp is null || cap is null)
+        if (cap is null || !ReferenceEquals(sender, cap))
         {
             return;
         }
@@ -501,63 +423,43 @@ public sealed class LanDeviceConnectService : IDisposable
 
                 for (int f = 0; f < frames; f++)
                 {
-                    for (int ch = 0; ch < dstChannels; ch++)
-                    {
-                        float v = Math.Clamp(floats[(f * srcChannels) + Math.Min(ch, srcChannels - 1)], -1.0f, 1.0f);
-                        outShorts[(f * dstChannels) + ch] = (short)(v * 32767.0f);
-                    }
+                    var (left, right) = ChannelMix.Stereo(floats.Slice(f * srcChannels, srcChannels));
+                    outShorts[f * dstChannels] = (short)(Math.Clamp(left, -1f, 1f) * 32767f);
+                    if (dstChannels == 2)
+                        outShorts[f * 2 + 1] = (short)(Math.Clamp(right, -1f, 1f) * 32767f);
                 }
             }
-            else if (fmt.BitsPerSample == 16 && srcChannels == dstChannels)
+            else if (fmt.BitsPerSample == 16)
             {
+                int frames = e.BytesRecorded / (srcChannels * sizeof(short));
+                pcm16Len = frames * dstChannels * sizeof(short);
                 pcm16Bytes = e.Buffer;
-                pcm16Len = e.BytesRecorded;
+                if (srcChannels > 2)
+                {
+                    if (_pcm16Scratch.Length < pcm16Len) _pcm16Scratch = new byte[pcm16Len];
+                    pcm16Bytes = _pcm16Scratch;
+                    var input = MemoryMarshal.Cast<byte, short>(e.Buffer.AsSpan(0, e.BytesRecorded));
+                    var output = MemoryMarshal.Cast<byte, short>(pcm16Bytes.AsSpan(0, pcm16Len));
+                    Span<float> frame = stackalloc float[srcChannels];
+                    for (int i = 0; i < frames; i++)
+                    {
+                        for (int ch = 0; ch < srcChannels; ch++) frame[ch] = input[i*srcChannels+ch];
+                        var (left, right) = ChannelMix.Stereo(frame);
+                        output[2*i] = (short)Math.Clamp(left, short.MinValue, short.MaxValue);
+                        output[2*i+1] = (short)Math.Clamp(right, short.MinValue, short.MaxValue);
+                    }
+                }
             }
             else
             {
                 return;
             }
 
-            // Fragment into MTU-safe UDP datagrams using pre-allocated scratch packet buffer.
-            byte[] packet = _udpPacketScratch;
-            int offset = 0;
-            while (offset < pcm16Len)
-            {
-                int chunk = Math.Min(MaxPayloadBytes, pcm16Len - offset);
-                int align = dstChannels * 2;
-                chunk = (chunk / align) * align;
-                if (chunk <= 0) break;
-
-                BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(0, 4), PacketMagic);
-                BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(4, 4), _hostSeq++);
-                BinaryPrimitives.WriteUInt16LittleEndian(packet.AsSpan(8, 2), (ushort)Math.Clamp(_hostSampleRate, 8000, 65535));
-                packet[10] = (byte)dstChannels;
-                packet[11] = 0;
-
-                Buffer.BlockCopy(pcm16Bytes, offset, packet, HeaderBytes, chunk);
-                int packetLen = HeaderBytes + chunk;
-
-                foreach (var kvp in _connectedClients)
-                {
-                    try
-                    {
-                        udp.Send(packet, packetLen, kvp.Value);
-                    }
-                    catch
-                    {
-                        if (_connectedClients.TryRemove(kvp.Key, out _))
-                        {
-                            NotifyHostClientCountChangedAsync();
-                        }
-                    }
-                }
-
-                offset += chunk;
-            }
+            if (pcm16Len > 0)
+                foreach (var pair in _connectedClients)
+                    pair.Key.Enqueue(pcm16Bytes.AsSpan(0, pcm16Len));
         }
-        catch
-        {
-        }
+        catch (ObjectDisposedException) { }
     }
 
     private void NotifyHostClientCountChangedAsync()
@@ -576,50 +478,36 @@ public sealed class LanDeviceConnectService : IDisposable
         });
     }
 
-    private async Task ClientReceiveLoopAsync(UdpClient udp, CancellationToken ct)
+    private async Task ClientReceiveLoopAsync(TcpClient client, SslStream stream,
+        AdaptiveJitterBufferProvider jitter, int channels, CancellationToken ct)
     {
+        // TLS/TCP delivers ordered bytes. Always read whole PCM frames across arbitrary TLS record boundaries.
+        byte[] block = new byte[288 * channels * sizeof(short)];
         try
         {
-            while (!ct.IsCancellationRequested && _isReceiving)
+            while (!ct.IsCancellationRequested)
             {
-                UdpReceiveResult result = await udp.ReceiveAsync(ct).ConfigureAwait(false);
-                byte[] buf = result.Buffer;
-                if (buf.Length <= HeaderBytes)
-                {
-                    continue;
-                }
-
-                uint magic = BinaryPrimitives.ReadUInt32LittleEndian(buf.AsSpan(0, 4));
-                if (magic != PacketMagic)
-                {
-                    continue;
-                }
-
-                AdaptiveJitterBufferProvider? jitter = _clientJitter;
-                if (jitter is not null)
-                {
-                    jitter.AddBytes(buf, HeaderBytes, buf.Length - HeaderBytes);
-                    Interlocked.Increment(ref _receivedPackets);
-                }
+                await stream.ReadExactlyAsync(block, ct).ConfigureAwait(false);
+                jitter.AddBytes(block, 0, block.Length);
+                Interlocked.Increment(ref _receivedPackets);
             }
         }
-        catch (OperationCanceledException) { }
-        catch (ObjectDisposedException) { }
-        catch (SocketException) { }
-        catch { }
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException) { }
+        finally
+        {
+            stream.Dispose();
+            bool notify;
+            lock (_clientLock)
+            {
+                notify = ReferenceEquals(_connection, client);
+                if (notify) CleanupClientLocked();
+            }
+            if (notify) ClientStateChanged?.Invoke(false, LocalizationService.Instance["lan.disconnectedStatus"]);
+        }
     }
 
     private static ISampleProvider BuildChannelMapper(ISampleProvider source, int targetChannels)
-    {
-        var mux = new MultiplexingSampleProvider(new[] { source }, targetChannels);
-        int srcCh = Math.Max(1, source.WaveFormat.Channels);
-        for (int i = 0; i < targetChannels; i++)
-        {
-            mux.ConnectInputToOutput(i % srcCh, i);
-        }
-
-        return mux;
-    }
+        => new ChannelMix(source, targetChannels);
 
     private void CleanupHostLocked()
     {
@@ -645,22 +533,21 @@ public sealed class LanDeviceConnectService : IDisposable
         try { _tcpListener?.Stop(); } catch { }
         _tcpListener = null;
 
-        try { _hostUdp?.Dispose(); } catch { }
-        _hostUdp = null;
-
+        _identity?.Dispose();
+        _identity = null;
+        HostCode = string.Empty;
         _connectedClients.Clear();
     }
 
     private void CleanupClientLocked()
     {
         _isReceiving = false;
-        _connectedHostIp = null;
         try { _clientCts?.Cancel(); } catch { }
         try { _clientCts?.Dispose(); } catch { }
         _clientCts = null;
 
-        try { _clientUdp?.Dispose(); } catch { }
-        _clientUdp = null;
+        try { _connection?.Dispose(); } catch { }
+        _connection = null;
 
         try { _clientWasapiOut?.Stop(); } catch { }
         try { _clientWasapiOut?.Dispose(); } catch { }
@@ -673,7 +560,7 @@ public sealed class LanDeviceConnectService : IDisposable
         _clientGain = null;
     }
 
-    private static string GeneratePin() => Random.Shared.Next(100000, 999999).ToString();
+    private static string GeneratePin() => RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
 
     public void Dispose()
     {

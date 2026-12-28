@@ -95,7 +95,7 @@ public sealed class OutputStreamPipeline : IDisposable
         };
 
         // 5. Apply per-device volume/boost (0 - 200% + soft limiter), mute, pan, mono & peak VU.
-        _gainProvider = new GainSampleProvider(_delayProvider)
+        _gainProvider = new GainSampleProvider(_delayProvider, _eqProvider)
         {
             Volume = settings.Volume,
             IsMuted = settings.IsMuted,
@@ -145,6 +145,11 @@ public sealed class OutputStreamPipeline : IDisposable
         }
     }
 
+    internal void WriteProbe(ReadOnlySpan<float> samples)
+    {
+        if (!_disposed) _jitterBuffer.AddSamples(samples);
+    }
+
     public void WriteCapturedAudio(byte[] buffer, int offset, int count)
     {
         if (_disposed || count <= 0)
@@ -191,26 +196,7 @@ public sealed class OutputStreamPipeline : IDisposable
     public void SetEqualizerBand(int bandIndex, float gainDb) => _eqProvider.SetBandGain(bandIndex, gainDb);
 
     private static ISampleProvider BuildChannelAdapter(ISampleProvider source, int targetChannels)
-    {
-        int sourceChannels = source.WaveFormat.Channels;
-        if (sourceChannels == 1 && targetChannels == 2)
-        {
-            return new MonoToStereoSampleProvider(source);
-        }
-
-        if (sourceChannels == 2 && targetChannels == 1)
-        {
-            return new StereoToMonoSampleProvider(source);
-        }
-
-        var multiplexer = new MultiplexingSampleProvider(new[] { source }, targetChannels);
-        for (int outChannel = 0; outChannel < targetChannels; outChannel++)
-        {
-            multiplexer.ConnectInputToOutput(outChannel % sourceChannels, outChannel);
-        }
-
-        return multiplexer;
-    }
+        => new ChannelMix(source, targetChannels);
 
     private static WasapiOut CreateAndInitWasapiOut(
         MMDevice device,

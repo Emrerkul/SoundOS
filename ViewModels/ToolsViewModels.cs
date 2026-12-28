@@ -412,6 +412,9 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
         }
     }
 
+    public string HostCode => _service.HostCode;
+    public string RemoteCode { get; set; } = string.Empty;
+
     public string RemotePin
     {
         get => _remotePin;
@@ -561,7 +564,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
         }
 
         ReceiverPeak = _service.ReceiverPeakLevel;
-        ReceiverMetricsText = $"{_service.ReceiverBufferedMs:0} ms · {_service.ReceivedPackets} pkts";
+        ReceiverMetricsText = $"{_service.ReceiverBufferedMs:0} ms · {_service.ReceivedPackets} blocks";
     }
 
     private void ToggleHost()
@@ -597,6 +600,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
             (bool ok, string msg) = await _service.StartClientAsync(
                 RemoteHostIp,
                 RemotePin,
+                RemoteCode,
                 outId,
                 (float)(ClientVolumePercent / 100.0),
                 (float)ClientPan,
@@ -627,6 +631,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
         {
             if (_disposed) return;
             IsHosting = hosting;
+            OnPropertyChanged(nameof(HostCode));
             HostStatusText = msg;
         });
     }
