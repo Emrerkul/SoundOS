@@ -106,7 +106,7 @@ public sealed class OutputStreamPipeline : IDisposable
         // 6. Initialize WASAPI Shared Mode output with device-appropriate latency & safe fallback.
         int primaryLatency = isBluetooth ? BluetoothWasapiLatencyMs : WiredWasapiLatencyMs;
         int fallbackLatency = isBluetooth ? BluetoothFallbackLatencyMs : WiredFallbackLatencyMs;
-        _wasapiOut = CreateAndInitWasapiOut(device, _gainProvider, primaryLatency, fallbackLatency);
+        _wasapiOut = CreateAndInitWasapiOut(device, new StartupFade(_gainProvider), primaryLatency, fallbackLatency);
         _wasapiOut.PlaybackStopped += OnPlaybackStopped;
     }
 

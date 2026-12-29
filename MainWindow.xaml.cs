@@ -48,6 +48,12 @@ public partial class MainWindow : Window
     internal event Action? MiniPanelRequested;
     private void ShowMiniPanel(object sender, RoutedEventArgs e) => MiniPanelRequested?.Invoke();
 
+    private void OpenDeviceCheck(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: OutputDeviceViewModel device })
+            new DeviceCheckWindow(_viewModel, device) { Owner = this }.ShowDialog();
+    }
+
     private void OpenDeviceMemory(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: OutputDeviceViewModel device })

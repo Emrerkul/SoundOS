@@ -684,7 +684,7 @@
                             </StackPanel>
 
                             <!-- Leave room for device controls even when both drawers are expanded. -->
-                            <ScrollViewer Grid.Row="1" MaxHeight="190" VerticalScrollBarVisibility="Auto"
+                            <ScrollViewer Grid.Row="1" MaxHeight="148" VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled">
                               <StackPanel>
                                 <!-- Collapsible Profiles Drawer (View-Only Toggle — Zero ViewModel Changes) -->
@@ -871,6 +871,9 @@
 
                             <!-- Quiet Outputs Header Row -->
                             <StackPanel Grid.Row="2" Margin="0,0,0,6">
+                                <TextBlock Text="{Binding DeviceNotice}" TextWrapping="Wrap" Margin="2,5,2,5"
+                                           Visibility="{Binding DeviceNotice, Converter={StaticResource StringToVisibility}}"
+                                           Foreground="{DynamicResource WarningTextBrush}" AutomationProperties.LiveSetting="Polite"/>
                                 <ui:MasterVolumeControl DataContext="{Binding MasterVolume}" Margin="0,0,0,6"/>
                                 <Grid Margin="2,0">
                                 <Grid.ColumnDefinitions>
@@ -973,6 +976,14 @@
 
                                                         <!-- Right Action Cluster -->
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Button Click="OpenDeviceCheck" Width="34" Height="34" Margin="0,0,4,0"
+                                                                    Style="{StaticResource IconButtonStyle}" Padding="0"
+                                                                    ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[check.title]}"
+                                                                    AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+                                                                <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      Data="M1,7 V11 M5,4 V14 M9,1 V17 M13,5 V13 M17,7 V11"
+                                                                      StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Button>
                                                             <Button Click="OpenDeviceMemory" Width="34" Height="34" Margin="0,0,8,0"
                                                                     Style="{StaticResource GhostIconButtonStyle}"
                                                                     ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[memory.title]}"

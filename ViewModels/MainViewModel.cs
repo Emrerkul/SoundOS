@@ -18,6 +18,35 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly AppSettings _settings;
     private readonly DeviceMemory _memory;
+    private readonly DeviceTransition _transition = new();
+    private readonly Dictionary<string, string> _missingOutputs = new(StringComparer.OrdinalIgnoreCase);
+    private volatile string? _requestedSource;
+    public bool IsSourceMissing => _transition.WaitingFor != null;
+    public string DeviceNotice => IsSourceMissing ? LocalizationService.Instance["safe.missing"]
+        : _transition.Paused ? LocalizationService.Instance["safe.returned"]
+        : _missingOutputs.Count == 0 ? "" : LocalizationService.Instance["safe.lost"] + " · " + string.Join(", ", _missingOutputs.Values);
+
+    private void ConfirmSource()
+    {
+        if (_transition.Paused && !IsRouting)
+        {
+            _statusKey = "status.idlePrompt";
+            _statusArg = null;
+            StatusText = LocalizationService.Instance[_statusKey];
+            HasStatusError = false;
+        }
+        _missingOutputs.Clear();
+        _transition.ConfirmSelection();
+        NotifyTransition();
+    }
+
+    private void NotifyTransition()
+    {
+        OnPropertyChanged(nameof(DeviceNotice));
+        OnPropertyChanged(nameof(IsSourceMissing));
+        ToggleRoutingCommand.RaiseCanExecuteChanged();
+    }
+
     private readonly Dictionary<string, SavedDeviceProfile> _savedStates = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _deviceRefreshGate = new(1, 1);
     private readonly SemaphoreSlim _audioOpGate = new(1, 1);
@@ -112,7 +141,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         FilteredLanguages = new ObservableCollection<LanguageInfo>(LanguageManifest.All);
         Presets = new ObservableCollection<RoutingPreset>(_settings.Presets);
 
-        ToggleRoutingCommand = new RelayCommand(ToggleRouting, () => SourceDevices.Count > 0);
+        ToggleRoutingCommand = new RelayCommand(ToggleRouting, () => IsRouting || SelectedSourceDevice != null);
         RefreshDevicesCommand = new RelayCommand(RefreshDevices);
         SelectMultiOutputTabCommand = new RelayCommand(() => SelectedTabIndex = 0);
         SelectAppRoutingTabCommand = new RelayCommand(() => SelectedTabIndex = 1);
@@ -306,8 +335,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (SetProperty(ref _selectedSourceDevice, value))
             {
+                _requestedSource = value?.Id;
                 if (!_isRefreshing)
                 {
+                    if (value != null) ConfirmSource();
                     _settings.SelectedSourceDeviceId = value?.Id;
                     SettingsService.SaveDebounced(_settings);
                     ApplySourceSelection(value);
@@ -561,6 +592,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (!_disposed)
         {
+            if (!IsRouting && SelectedSourceDevice != null) ConfirmSource();
             _syncShutdown?.Cancel();
             _ = ToggleRoutingAsync();
         }
@@ -716,7 +748,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _settings.DeviceStates[kvp.Key] = kvp.Value.Clone();
         }
 
-        _settings.SelectedSourceDeviceId = SelectedSourceDevice?.Id;
+        _settings.SelectedSourceDeviceId = SelectedSourceDevice?.Id ?? _transition.WaitingFor;
         SettingsService.SaveDebounced(_settings);
     }
 
@@ -830,7 +862,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
 
-        string? targetSourceId = SelectedSourceDevice?.Id;
+        // Never substitute a different endpoint for a missing preset source.
+        if (!string.IsNullOrEmpty(preset.SourceDeviceId) &&
+            !SourceDevices.Any(d => StringComparer.OrdinalIgnoreCase.Equals(d.Id, preset.SourceDeviceId)))
+        {
+            StatusText = LocalizationService.Instance["safe.preset"];
+            HasStatusError = true;
+            return;
+        }
+        string? targetSourceId = preset.SourceDeviceId is { Length: > 0 } ? preset.SourceDeviceId : SelectedSourceDevice?.Id;
+        if (string.IsNullOrEmpty(targetSourceId)) return;
+        ConfirmSource();
         var outputsToEnable = new List<(string Id, OutputDeviceSettings Settings)>();
         var outputsToDisable = new List<string>();
 
@@ -905,6 +947,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 if (_disposed) return;
 
+                if (!StringComparer.OrdinalIgnoreCase.Equals(targetSourceId, _requestedSource)) return;
                 if (!string.IsNullOrEmpty(targetSourceId))
                 {
                     switchedDefault = _engine.SetSourceDevice(targetSourceId, setAsWindowsDefault: !_sharedAppPid.HasValue);
@@ -1125,7 +1168,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     AppRouting.UpdateSharedProcessIndicator(pid);
                     UpdateSmartBluetoothHint();
 
-                    if (pid.HasValue)
+                    if (pid.HasValue && !_transition.Paused)
                     {
                         bool hasOutputs = OutputDevices.Any(d => d.IsSelected && !d.IsPrimarySource);
                         if (hasOutputs)
@@ -1171,7 +1214,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 await _dispatcher.InvokeAsync(() =>
                 {
                     if (_disposed || !_autoTriggerOnMultiBluetooth) return;
-                    if (!_memory.Get(deviceId).RestoreSelection ||
+                    if (_transition.Paused || !_memory.Get(deviceId).RestoreSelection ||
                         btDevices.Count(d => _memory.Get(d.Id).RestoreSelection) < 2) return;
                     // Select first BT as primary if not already BT, and enable other BT devices as secondary outputs!
                     if (SelectedSourceDevice?.DeviceType != AudioDeviceType.Bluetooth)
@@ -1278,6 +1321,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         foreach (AudioDeviceInfo dev in SourceDevices) dev.RefreshLocalizedProperties();
         foreach (OutputDeviceViewModel vm in OutputDevices) vm.RefreshLocalizedProperties();
 
+        OnPropertyChanged(nameof(DeviceNotice));
         OnPropertyChanged(nameof(SelectedLanguage));
         OnPropertyChanged(nameof(ThemeToggleTooltip));
         OnPropertyChanged(nameof(MasterButtonText));
@@ -1312,6 +1356,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         if (!wasRouting)
         {
+            if (string.IsNullOrEmpty(sourceId)) return;
             ClearDeviceErrors();
             HasStatusError = false;
             outputsToEnable = new List<(string, OutputDeviceSettings)>();
@@ -1344,6 +1389,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 }
                 else
                 {
+                    if (!StringComparer.OrdinalIgnoreCase.Equals(sourceId, _requestedSource)) return;
                     if (!string.IsNullOrEmpty(sourceId))
                     {
                         switchedDefault = _engine.SetSourceDevice(sourceId, setAsWindowsDefault: !_sharedAppPid.HasValue);
@@ -1420,9 +1466,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     {
                         var present = OutputDevices.Select(d => d.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
                         var active = devices.Select(d => d.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        foreach (string id in active) _missingOutputs.Remove(id);
                         foreach (OutputDeviceViewModel existing in OutputDevices)
                         {
                             _savedStates[existing.Id] = existing.ToSavedProfile();
+                            if (existing.IsSelected && !active.Contains(existing.Id))
+                                _missingOutputs[existing.Id] = existing.Name;
                             if (existing.IsSelected && !active.Contains(existing.Id) && !_memory.Get(existing.Id).RestoreSelection)
                                 manualOutputs.Add(existing.Id);
                         }
@@ -1440,13 +1489,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                             SourceDevices.Add(dev);
                         }
 
-                        AudioDeviceInfo? chosenSource =
-                            devices.FirstOrDefault(d => string.Equals(d.Id, previousSourceId, StringComparison.OrdinalIgnoreCase))
-                            ?? devices.FirstOrDefault(d => d.IsDefault)
-                            ?? devices.FirstOrDefault();
-
+                        var chosenSource = _transition.Resolve(devices, previousSourceId);
                         SelectedSourceDevice = chosenSource;
                         chosenSourceId = chosenSource?.Id;
+                        if (IsSourceMissing)
+                        {
+                            _syncShutdown?.Cancel();
+                            _syncAssistant.StopClickTest();
+                        }
+                        NotifyTransition();
 
                         OutputDevices.Clear();
                         foreach (AudioDeviceInfo dev in devices)
@@ -1504,6 +1555,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         {
                             if (_disposed) return;
                             foreach (string id in manualOutputs) _engine.DisableOutput(id);
+                            if (!StringComparer.OrdinalIgnoreCase.Equals(chosenSourceId, _requestedSource)) return;
                             _engine.SetSourceDevice(chosenSourceId);
                             foreach ((string id, OutputDeviceSettings settings) in outputsToRestore)
                             {
@@ -1520,9 +1572,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 if (!_initialAutoStartDone)
                 {
                     _initialAutoStartDone = true;
-                    if (_autoStartRouting && outputsToRestore.Count > 0 && !IsRouting && !_disposed)
+                    if (chosenSourceId != null && _autoStartRouting && outputsToRestore.Count > 0 && !_disposed)
                     {
-                        _ = ToggleRoutingAsync();
+                        await _dispatcher.InvokeAsync(() =>
+                        {
+                            if (!_disposed && !_transition.Paused && !IsRouting &&
+                                StringComparer.OrdinalIgnoreCase.Equals(SelectedSourceDevice?.Id, chosenSourceId))
+                                _ = ToggleRoutingAsync();
+                        });
                     }
                 }
 
@@ -1572,7 +1629,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (_disposed) return;
 
             bool switchedDefault = await Task.Run(
-                () => _engine.SetSourceDevice(newSourceId, setAsWindowsDefault: true)).ConfigureAwait(false);
+                () => StringComparer.OrdinalIgnoreCase.Equals(newSourceId, _requestedSource) &&
+                    _engine.SetSourceDevice(newSourceId, setAsWindowsDefault: true)).ConfigureAwait(false);
 
             if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
 
@@ -1874,6 +1932,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (_disposed) return;
             IsRouting = isRouting;
+            ToggleRoutingCommand.RaiseCanExecuteChanged();
             string localized = LocalizeEngineMessage(isRouting, message, out string key, out string? arg);
             _statusKey = key;
             _statusArg = arg;

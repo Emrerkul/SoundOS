@@ -20,6 +20,7 @@ void Check(bool ok, string name)
 }
 DeviceMemoryTest.Run(Check);
 MasterVolumeTest.Run(Check);
+DeviceSafetyTest.Run(Check);
 float[] Map(Type type, string method, float[] frame, int channels)
 {
     var adapter = type.GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static)!;
