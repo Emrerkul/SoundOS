@@ -45,6 +45,9 @@ public partial class MainWindow : Window
         ThemeService.Instance.ThemeChanged += OnThemeChanged;
     }
 
+    internal event Action? MiniPanelRequested;
+    private void ShowMiniPanel(object sender, RoutedEventArgs e) => MiniPanelRequested?.Invoke();
+
     private void OpenDeviceMemory(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: OutputDeviceViewModel device })

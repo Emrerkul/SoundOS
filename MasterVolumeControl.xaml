@@ -1,0 +1,46 @@
+<UserControl x:Class="MultiAudioRouter.MasterVolumeControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:MultiAudioRouter.Localization"
+    xmlns:c="clr-namespace:MultiAudioRouter.Converters"
+    Foreground="{DynamicResource TextPrimaryBrush}">
+    <UserControl.Resources>
+        <c:MuteToGeometryConverter x:Key="Speaker"/>
+    </UserControl.Resources>
+    <Border Background="{DynamicResource BgSurfaceBrush}" BorderBrush="{DynamicResource DividerBrush}"
+            BorderThickness="1" CornerRadius="10" Padding="8,5"
+            ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mini.scope]}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button Width="32" Height="32" Command="{Binding ToggleMuteCommand}"
+                    ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.toggleMuteTooltip]}"
+                    AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource AccentRedBrush}"/>
+                                <Setter Property="Background" Value="{DynamicResource AccentRedSubtleBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <Path Data="{Binding IsMuted, Converter={StaticResource Speaker}}" Stretch="Uniform" Width="16" Height="16"
+                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+            </Button>
+            <TextBlock Grid.Column="1" Margin="9,0,10,0" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13"
+                       Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mini.master]}" MaxWidth="110" TextWrapping="Wrap"/>
+            <Slider Grid.Column="2" Style="{StaticResource StudioVolumeFaderStyle}" FlowDirection="LeftToRight"
+                    Minimum="0" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1"
+                    AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mini.master]}"
+                    Value="{Binding Percent, Mode=TwoWay}" MouseDoubleClick="ResetLevel"/>
+            <Border Grid.Column="3" Style="{StaticResource StudioReadoutBadgeStyle}" MinWidth="52" Margin="10,0,0,0">
+                <TextBlock Text="{Binding Label}" FlowDirection="LeftToRight" FontFamily="Consolas" FontSize="13"
+                           Foreground="{DynamicResource VolumeReadoutTextBrush}" HorizontalAlignment="Center"/>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

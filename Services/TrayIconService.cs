@@ -10,7 +10,7 @@ public readonly record struct TrayOutputItem(string Id, string Name, bool IsSele
 
 /// <summary>
 /// Manages the Windows system tray icon, dynamic active/idle icon state,
-/// left-click restore, and rich right-click context menu with quick output toggles & presets.
+/// left-click mini panel, double-click restore, and rich right-click context menu with quick output toggles & presets.
 /// </summary>
 public sealed class TrayIconService : IDisposable
 {
@@ -26,6 +26,7 @@ public sealed class TrayIconService : IDisposable
     private string? _lastStatusText;
     private bool _disposed;
 
+    public event Action? MiniPanelRequested;
     public event Action? RestoreRequested;
     public event Action? ToggleRoutingRequested;
     public event Action<string>? OutputToggleRequested;
@@ -74,7 +75,10 @@ public sealed class TrayIconService : IDisposable
         };
 
         _notifyIcon.MouseClick += OnTrayMouseClick;
-        _notifyIcon.DoubleClick += (_, _) => RestoreRequested?.Invoke();
+        _notifyIcon.MouseDoubleClick += (_, e) =>
+        {
+            if (e.Button == Forms.MouseButtons.Left) RestoreRequested?.Invoke();
+        };
 
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
     }
@@ -198,7 +202,7 @@ public sealed class TrayIconService : IDisposable
     {
         if (e.Button == Forms.MouseButtons.Left)
         {
-            RestoreRequested?.Invoke();
+            MiniPanelRequested?.Invoke();
         }
     }
 

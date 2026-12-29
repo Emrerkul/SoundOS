@@ -32,6 +32,8 @@ public sealed class SavedDeviceProfile
 
 public sealed class RoutingPreset
 {
+    public override string ToString() => Name;
+
     public string Name { get; set; } = string.Empty;
     public string? SourceDeviceId { get; set; }
     public Dictionary<string, SavedDeviceProfile> Devices { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -44,6 +46,9 @@ public sealed class AppSettings
     public bool MinimizeToTray { get; set; } = true;
     public bool TipDismissed { get; set; }
     public bool StartWithWindows { get; set; }
+    public double MasterVolumePercent { get; set; } = 100;
+    public bool MasterMuted { get; set; }
+    public bool MiniPanelPinned { get; set; }
     public bool AutoStartRouting { get; set; }
     public bool AutoTriggerOnMultiBluetooth { get; set; }
     public bool HotkeysEnabled { get; set; } = true;

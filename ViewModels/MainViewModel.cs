@@ -83,6 +83,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _syncAssistant = syncAssistant ?? throw new ArgumentNullException(nameof(syncAssistant));
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _settings = settings ?? new AppSettings();
+        MasterVolume = new MasterVolumeViewModel(_settings.MasterVolumePercent, _settings.MasterMuted, OnMasterVolumeChanged);
         _memory = new DeviceMemory(_settings.DevicePreferences);
 
         _minimizeToTray = _settings.MinimizeToTray;
@@ -330,6 +331,35 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string MasterButtonText => IsRouting
         ? LocalizationService.Instance["multi.stopRouting"]
         : LocalizationService.Instance["multi.startRouting"];
+
+    public MasterVolumeViewModel MasterVolume { get; }
+
+    public bool MiniPanelPinned
+    {
+        get => _settings.MiniPanelPinned;
+        set
+        {
+            if (_settings.MiniPanelPinned == value) return;
+            _settings.MiniPanelPinned = value;
+            OnPropertyChanged();
+            SettingsService.SaveDebounced(_settings);
+        }
+    }
+
+    private bool EnableScaledOutput(string id, OutputDeviceSettings settings) =>
+        MasterVolume.Enable(id, settings, _engine.EnableOutput, _engine.UpdateOutputVolume);
+
+    private void OnMasterVolumeChanged()
+    {
+        if (_disposed) return;
+        _settings.MasterVolumePercent = MasterVolume.Percent;
+        _settings.MasterMuted = MasterVolume.IsMuted;
+        // Include disconnected outputs retained for automatic pipeline recovery.
+        foreach (var (id, profile) in _savedStates)
+            if (profile.IsSelected)
+                _engine.UpdateOutputVolume(id, MasterVolume.Scale((float)(profile.VolumePercent / 100)));
+        SettingsService.SaveDebounced(_settings);
+    }
 
     public bool MinimizeToTray
     {
@@ -887,7 +917,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
                 foreach ((string id, OutputDeviceSettings settings) in outputsToEnable)
                 {
-                    _engine.EnableOutput(id, settings);
+                    EnableScaledOutput(id, settings);
                 }
 
                 if (!_engine.IsRouting && outputsToEnable.Count > 0)
@@ -1323,7 +1353,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     {
                         foreach ((string id, OutputDeviceSettings settings) in outputsToEnable)
                         {
-                            _engine.EnableOutput(id, settings);
+                            EnableScaledOutput(id, settings);
                         }
                     }
 
@@ -1477,7 +1507,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                             _engine.SetSourceDevice(chosenSourceId);
                             foreach ((string id, OutputDeviceSettings settings) in outputsToRestore)
                             {
-                                _engine.EnableOutput(id, settings);
+                                EnableScaledOutput(id, settings);
                             }
                         }).ConfigureAwait(false);
                     }
@@ -1603,7 +1633,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             await Task.Run(() =>
             {
                 if (_disposed) return;
-                if (isSelected) enabledOk = _engine.EnableOutput(deviceId, settings);
+                if (isSelected) enabledOk = EnableScaledOutput(deviceId, settings);
                 else _engine.DisableOutput(deviceId);
             }).ConfigureAwait(false);
 
@@ -1637,7 +1667,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _savedStates[vm.Id] = vm.ToSavedProfile();
         PersistDeviceStates();
-        _engine.UpdateOutputVolume(vm.Id, vm.VolumeScalar);
+        _engine.UpdateOutputVolume(vm.Id, MasterVolume.Scale(vm.VolumeScalar));
     }
 
     private void OnOutputMuteChanged(OutputDeviceViewModel vm)

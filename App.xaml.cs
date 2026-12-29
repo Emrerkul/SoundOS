@@ -24,6 +24,7 @@ public partial class App : System.Windows.Application
     private MainViewModel? _mainViewModel;
     private TrayIconService? _trayIcon;
     private MainWindow? _mainWindow;
+    private MiniPanel? _miniPanel;
     private volatile bool _isShuttingDown;
     private int _teardownStarted;
 
@@ -111,6 +112,8 @@ public partial class App : System.Windows.Application
         _hotkeys.ToggleRoutingPressed += () => SafeBeginInvoke(() => _mainViewModel?.ToggleRouting());
         _hotkeys.PresetHotkeyPressed += idx => SafeBeginInvoke(() => _mainViewModel?.ApplyPresetByIndex(idx));
 
+        _trayIcon.MiniPanelRequested += () => SafeBeginInvoke(ShowMiniPanel);
+        _mainWindow.MiniPanelRequested += ShowMiniPanel;
         _trayIcon.RestoreRequested += () => SafeBeginInvoke(RestoreMainWindow);
         _trayIcon.ToggleRoutingRequested += () => SafeBeginInvoke(() => _mainViewModel?.ToggleRouting());
         _trayIcon.OutputToggleRequested += id => SafeBeginInvoke(() => _mainViewModel?.ToggleOutputById(id));
@@ -147,9 +150,17 @@ public partial class App : System.Windows.Application
         catch { }
     }
 
+    private void ShowMiniPanel()
+    {
+        if (_isShuttingDown || _mainViewModel == null) return;
+        _miniPanel ??= new MiniPanel(_mainViewModel, RestoreMainWindow);
+        _miniPanel.Reveal();
+    }
+
     private void RestoreMainWindow()
     {
         if (_isShuttingDown) return;
+        if (_miniPanel is { IsVisible: true, Topmost: false }) _miniPanel.Hide();
         _mainWindow?.RestoreFromTray();
     }
 
@@ -191,6 +202,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        _miniPanel?.Hide();
         SafeDispose(_hotkeys);
         SafeDispose(_mainViewModel);
         SafeDispose(ThemeService.Instance);
