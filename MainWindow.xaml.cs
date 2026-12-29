@@ -45,6 +45,34 @@ public partial class MainWindow : Window
         ThemeService.Instance.ThemeChanged += OnThemeChanged;
     }
 
+    private void OpenDeviceMemory(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: OutputDeviceViewModel device })
+            new DeviceMemoryWindow(_viewModel, device) { Owner = this }.ShowDialog();
+    }
+
+    private async void CopyLanValue(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button button ||
+            button.Tag is not string value || string.IsNullOrWhiteSpace(value) || value == "—")
+            return;
+
+        try
+        {
+            System.Windows.Clipboard.SetText(value);
+        }
+        catch (ExternalException)
+        {
+            System.Windows.MessageBox.Show(this, Localization.LocalizationService.Instance["lan.copyFailed"],
+                "SoundOS", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        button.Content = "\uE73E";
+        await Task.Delay(1200);
+        button.ClearValue(System.Windows.Controls.ContentControl.ContentProperty);
+    }
+
     public void PrepareForExit()
     {
         _isExplicitExit = true;
@@ -150,6 +178,14 @@ public partial class MainWindow : Window
         {
             item.IsDraggingSlider = false;
         }
+    }
+
+    private void OnLanguageSearchKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        _viewModel.IsLanguagePopupOpen = false;
+        LanguagePickerButton.Focus();
+        e.Handled = true;
     }
 
     private void OnLanguagePopupOpened(object? sender, EventArgs e)

@@ -35,8 +35,8 @@
     <Color x:Key="DividerColor">#E1E5EC</Color>
     <Color x:Key="ReadoutBorderColor">#CFD5DF</Color>
     <Color x:Key="TextPrimaryColor">#16191F</Color>
-    <Color x:Key="TextSecondaryColor">#495160</Color>
-    <Color x:Key="TextMutedColor">#5D6573</Color>
+    <Color x:Key="TextSecondaryColor">#404959</Color>
+    <Color x:Key="TextMutedColor">#515B6C</Color>
     <Color x:Key="VolumeReadoutTextColor">#16191F</Color>
     <Color x:Key="DelayReadoutTextColor">#3B4454</Color>
 
@@ -79,7 +79,7 @@
     <Color x:Key="VolumeCenterDragColor">#1D64D8</Color>
 
     <Color x:Key="DelayScaleNotchColor">#B8C1CE</Color>
-    <Color x:Key="DelayScaleCenterNotchColor">#5D6573</Color>
+    <Color x:Key="DelayScaleCenterNotchColor">#515B6C</Color>
     <Color x:Key="DelaySlotBorderColor">#CBD2DD</Color>
     <Color x:Key="DelayCapBorderColor">#9AA4B5</Color>
     <Color x:Key="DelayCenterDragColor">#1D64D8</Color>

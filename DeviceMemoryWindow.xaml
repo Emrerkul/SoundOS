@@ -1,0 +1,64 @@
+<Window x:Class="MultiAudioRouter.DeviceMemoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:MultiAudioRouter.Localization"
+        Title="{Binding [memory.title]}" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" Width="460" MinWidth="360" MinHeight="300"
+        SizeToContent="Height" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+        Background="{DynamicResource BgWindowBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        FlowDirection="{Binding CurrentFlowDirection}" UseLayoutRounding="True">
+    <ScrollViewer Background="{DynamicResource BgWindowBrush}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="20,16,20,20">
+            <TextBlock x:Name="DeviceTitle" TextWrapping="Wrap" FontSize="17" FontWeight="SemiBold" />
+            <TextBlock x:Name="Identity" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"
+                       Foreground="{DynamicResource TextMutedBrush}" FlowDirection="LeftToRight" Margin="0,4,0,14"/>
+            <Border Background="{DynamicResource BgSurfaceBrush}" CornerRadius="10" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="{Binding [memory.alias]}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <TextBox x:Name="AliasBox" Style="{StaticResource StudioTextBoxStyle}" MaxLength="48"
+                             AutomationProperties.Name="{Binding [memory.alias]}" Margin="0,6,0,10" MinHeight="38"/>
+                    <CheckBox x:Name="Favorite" Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                              Content="{Binding [memory.favorite]}" Margin="0,0,0,6"/>
+                    <CheckBox x:Name="Restore" Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                              Content="{Binding [memory.restore]}"/>
+                </StackPanel>
+            </Border>
+            <StackPanel x:Name="Previous" Margin="0,14,0,0">
+                <TextBlock Text="{Binding [memory.offline]}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{Binding [memory.copy]}" Click="ImportDevice"
+                            Margin="8,0,0,0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedIndex, ElementName=Offline}" Value="-1">
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <ComboBox x:Name="Offline" Style="{StaticResource StudioComboBoxStyle}"
+                              AutomationProperties.Name="{Binding [memory.offline]}"
+                              ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </DockPanel>
+            </StackPanel>
+            <WrapPanel Margin="0,16,0,0" HorizontalAlignment="Right">
+                <Button Click="ResetDevice" Content="{Binding [memory.reset]}" Margin="0,4,10,0"
+                        Foreground="{DynamicResource AccentRedBrush}" Style="{StaticResource SecondaryActionButtonStyle}"/>
+                <Button IsCancel="True" Content="{Binding [window.close]}" Margin="0,4,10,0"
+                        Style="{StaticResource SecondaryActionButtonStyle}"/>
+                <Button IsDefault="True" Click="SaveDevice" Content="{Binding [multi.savePreset]}" Margin="0,4,0,0"
+                        Foreground="White" Background="{DynamicResource MasterActionBrush}"
+                        Style="{StaticResource SecondaryActionButtonStyle}"/>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

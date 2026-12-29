@@ -17,6 +17,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly SyncAssistantService _syncAssistant;
     private readonly Dispatcher _dispatcher;
     private readonly AppSettings _settings;
+    private readonly DeviceMemory _memory;
     private readonly Dictionary<string, SavedDeviceProfile> _savedStates = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _deviceRefreshGate = new(1, 1);
     private readonly SemaphoreSlim _audioOpGate = new(1, 1);
@@ -82,6 +83,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _syncAssistant = syncAssistant ?? throw new ArgumentNullException(nameof(syncAssistant));
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _settings = settings ?? new AppSettings();
+        _memory = new DeviceMemory(_settings.DevicePreferences);
 
         _minimizeToTray = _settings.MinimizeToTray;
         _startWithWindows = StartupService.IsEnabled() || _settings.StartWithWindows;
@@ -620,8 +622,64 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    internal DevicePreference PreferenceFor(string id) => _memory.Get(id);
+
+    internal OfflineDevice[] OfflineDevices() =>
+        _memory.Offline(_savedStates.Keys, OutputDevices.Select(d => d.Id)).OrderBy(d => d.Label).ToArray();
+
+    internal bool EditDevice(string id, DevicePreference preference, bool reset = false, string? importId = null)
+    {
+        // Resolve identities again because endpoints can change while the dialog is open.
+        var target = OutputDevices.FirstOrDefault(d => StringComparer.OrdinalIgnoreCase.Equals(d.Id, id));
+        if (_disposed || target == null) return false;
+        SavedDeviceProfile? replacement = null;
+        if (reset)
+        {
+            preference = new DevicePreference();
+            replacement = new SavedDeviceProfile();
+        }
+        else if (importId != null)
+        {
+            if (OutputDevices.Any(d => StringComparer.OrdinalIgnoreCase.Equals(d.Id, importId)) ||
+                !_savedStates.TryGetValue(importId, out var old)) return false;
+            preference = _memory.Get(importId);
+            replacement = DeviceMemory.Import(old);
+        }
+
+        _memory.Remember(id, target.WindowsName, preference);
+        target.ApplyPreference(_memory.Get(id));
+        if (replacement != null)
+        {
+            bool wasSelected = target.IsSelected;
+            target.RestoreSettingsSilently(replacement);
+            target.IsDspExpanded = false;
+            if (wasSelected)
+            {
+                target.ErrorText = null;
+                _ = ApplyOutputSelectionAsync(target, target.Id, false, target.ToEngineSettings());
+                OnPropertyChanged(nameof(OutputSummaryText));
+            }
+        }
+
+        _savedStates[id] = target.ToSavedProfile();
+        PersistDeviceStates();
+        SortDeviceCards();
+        UpdateSmartBluetoothHint();
+        NotifyTrayQuickMenu();
+        return true;
+    }
+
+    private void SortDeviceCards()
+    {
+        var ordered = OutputDevices.OrderByDescending(d => d.IsPrimarySource)
+            .ThenByDescending(d => d.IsFavorite).ToArray();
+        for (int i = 0; i < ordered.Length; ++i)
+            if (OutputDevices[i] != ordered[i]) OutputDevices.Move(OutputDevices.IndexOf(ordered[i]), i);
+    }
+
     private void PersistDeviceStates()
     {
+        _settings.DevicePreferences = _memory.Snapshot();
         _settings.DeviceStates.Clear();
         foreach (var kvp in _savedStates)
         {
@@ -796,6 +854,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 }
             }
 
+            SortDeviceCards();
             PersistDeviceStates();
             OnPropertyChanged(nameof(OutputSummaryText));
             UpdateSmartBluetoothHint();
@@ -1082,16 +1141,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 await _dispatcher.InvokeAsync(() =>
                 {
                     if (_disposed || !_autoTriggerOnMultiBluetooth) return;
+                    if (!_memory.Get(deviceId).RestoreSelection ||
+                        btDevices.Count(d => _memory.Get(d.Id).RestoreSelection) < 2) return;
                     // Select first BT as primary if not already BT, and enable other BT devices as secondary outputs!
                     if (SelectedSourceDevice?.DeviceType != AudioDeviceType.Bluetooth)
                     {
-                        AudioDeviceInfo? firstBt = SourceDevices.FirstOrDefault(d => d.DeviceType == AudioDeviceType.Bluetooth);
+                        AudioDeviceInfo? firstBt = SourceDevices.FirstOrDefault(d => d.DeviceType == AudioDeviceType.Bluetooth && _memory.Get(d.Id).RestoreSelection);
                         if (firstBt is not null) SelectedSourceDevice = firstBt;
                     }
 
                     foreach (OutputDeviceViewModel vm in OutputDevices)
                     {
-                        if (!vm.IsPrimarySource && vm.DeviceType == AudioDeviceType.Bluetooth && !vm.IsSelected)
+                        if (!vm.IsPrimarySource && vm.DeviceType == AudioDeviceType.Bluetooth && !vm.IsSelected && _memory.Get(vm.Id).RestoreSelection)
                         {
                             vm.IsSelected = true;
                         }
@@ -1317,6 +1378,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
 
                 string? chosenSourceId = null;
+                var manualOutputs = new List<string>();
                 var outputsToRestore = new List<(string Id, OutputDeviceSettings Settings)>();
 
                 await _dispatcher.InvokeAsync(() =>
@@ -1326,9 +1388,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     _isRefreshing = true;
                     try
                     {
+                        var present = OutputDevices.Select(d => d.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        var active = devices.Select(d => d.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
                         foreach (OutputDeviceViewModel existing in OutputDevices)
                         {
                             _savedStates[existing.Id] = existing.ToSavedProfile();
+                            if (existing.IsSelected && !active.Contains(existing.Id) && !_memory.Get(existing.Id).RestoreSelection)
+                                manualOutputs.Add(existing.Id);
                         }
 
                         string? previousSourceId = SelectedSourceDevice?.Id
@@ -1336,7 +1402,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                             ?? _settings.SelectedSourceDeviceId;
 
                         SourceDevices.Clear();
-                        foreach (AudioDeviceInfo dev in devices) SourceDevices.Add(dev);
+                        foreach (AudioDeviceInfo dev in devices)
+                        {
+                            var preference = _memory.Get(dev.Id);
+                            _memory.Remember(dev.Id, dev.FriendlyName, preference);
+                            dev.SetAlias(preference.Alias);
+                            SourceDevices.Add(dev);
+                        }
 
                         AudioDeviceInfo? chosenSource =
                             devices.FirstOrDefault(d => string.Equals(d.Id, previousSourceId, StringComparison.OrdinalIgnoreCase))
@@ -1364,9 +1436,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                                 IsPrimarySource = isPrimary
                             };
 
+                            vm.ApplyPreference(_memory.Get(dev.Id));
                             if (_savedStates.TryGetValue(dev.Id, out SavedDeviceProfile? saved))
                             {
-                                vm.RestoreSettingsSilently(saved);
+                                vm.RestoreSettingsSilently(_memory.Restore(dev.Id, saved, present.Contains(dev.Id)));
                                 if (vm.IsSelected && !vm.IsPrimarySource)
                                 {
                                     outputsToRestore.Add((vm.Id, vm.ToEngineSettings()));
@@ -1376,6 +1449,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                             OutputDevices.Add(vm);
                         }
 
+                        SortDeviceCards();
                         LanMixer.SyncDevices(devices);
                         ToggleRoutingCommand.RaiseCanExecuteChanged();
                         OnPropertyChanged(nameof(OutputSummaryText));
@@ -1399,6 +1473,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         await Task.Run(() =>
                         {
                             if (_disposed) return;
+                            foreach (string id in manualOutputs) _engine.DisableOutput(id);
                             _engine.SetSourceDevice(chosenSourceId);
                             foreach ((string id, OutputDeviceSettings settings) in outputsToRestore)
                             {
@@ -1454,6 +1529,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         OnPropertyChanged(nameof(OutputSummaryText));
         UpdateSmartBluetoothHint();
+        SortDeviceCards();
         NotifyTrayQuickMenu();
         _ = ApplySourceSelectionAsync(newSourceId);
     }

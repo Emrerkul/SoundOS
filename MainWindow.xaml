@@ -35,6 +35,27 @@
         <converters:EqualityToVisibilityConverter x:Key="EqualityToVisibility" />
         <converters:DeviceTypeToGeometryConverter x:Key="DeviceTypeToGeo" />
         <converters:MuteToGeometryConverter x:Key="MuteToGeo" />
+        <converters:LanAddressesConverter x:Key="LanAddresses" />
+        <Style x:Key="LanCopyButton" TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Content" Value="&#xE8C8;" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
+            <EventSetter Event="Click" Handler="CopyLanValue" />
+            <Style.Triggers>
+                <Trigger Property="Tag" Value=""><Setter Property="IsEnabled" Value="False" /></Trigger>
+                <Trigger Property="Tag" Value="—"><Setter Property="IsEnabled" Value="False" /></Trigger>
+                <Trigger Property="Tag" Value="{x:Null}"><Setter Property="IsEnabled" Value="False" /></Trigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="DeviceNameTemplate">
+            <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding DisplayName}" VerticalAlignment="Center" />
+        </DataTemplate>
     </Window.Resources>
 
     <Border x:Name="RootLayoutBorder" Background="{DynamicResource BgWindowBrush}">
@@ -81,7 +102,7 @@
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                             <TextBlock Text="{Binding AppVersionText}"
-                                       FontSize="10"
+                                       FontSize="11"
                                        TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                                        Foreground="{DynamicResource TextMutedBrush}"
@@ -235,7 +256,8 @@
                             BorderThickness="0,1,0,0"
                             Padding="12,12,12,14">
                         <StackPanel>
-                            <ToggleButton x:Name="LanguagePickerButton"
+                            <ToggleButton AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                x:Name="LanguagePickerButton"
                                           IsChecked="{Binding IsLanguagePopupOpen, Mode=TwoWay}"
                                           ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lang.tooltip]}"
                                           Cursor="Hand"
@@ -264,7 +286,7 @@
                                                       Margin="0,0,8,0" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1"
                                                            Text="{Binding SelectedLanguage.NativeName}"
-                                                           FontSize="12" FontWeight="Medium"
+                                                           FontSize="13" FontWeight="Medium"
                                                            Foreground="{DynamicResource TextPrimaryBrush}"
                                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                 <Path Grid.Column="2"
@@ -315,7 +337,9 @@
                                                 Padding="9,6"
                                                 Margin="0,0,0,6">
                                             <Grid>
-                                                <TextBox x:Name="LanguageSearchBox"
+                                                <TextBox AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lang.searchPlaceholder]}"
+                                                    PreviewKeyDown="OnLanguageSearchKeyDown"
+                                                    x:Name="LanguageSearchBox"
                                                          Text="{Binding LanguageSearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                          Background="Transparent"
                                                          BorderThickness="0"
@@ -434,7 +458,8 @@
                                            VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"
                                            Margin="0,0,8,0" />
-                                <ToggleButton Grid.Column="1"
+                                <ToggleButton AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                    Grid.Column="1"
                                               Style="{StaticResource StudioThemeToggleStyle}"
                                               IsChecked="{Binding IsDarkTheme, Mode=TwoWay}"
                                               ToolTip="{Binding ThemeToggleTooltip}"
@@ -487,7 +512,7 @@
                                 </Ellipse.Style>
                             </Ellipse>
                             <TextBlock Text="{Binding StatusText}"
-                                       FontSize="11.5"
+                                       FontSize="12.5"
                                        FontWeight="Medium"
                                        TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
@@ -510,10 +535,12 @@
 
                         <!-- Flat Modern Window Caption Buttons -->
                         <StackPanel Grid.Column="1" Orientation="Horizontal" FlowDirection="LeftToRight" WindowChrome.IsHitTestVisibleInChrome="True">
-                            <Button Style="{DynamicResource LiquidMinimizeButtonStyle}"
+                            <Button AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                Style="{DynamicResource LiquidMinimizeButtonStyle}"
                                     Click="OnMinimizeClick"
                                     ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[window.minimize]}" />
-                            <Button Style="{DynamicResource LiquidMaximizeButtonStyle}"
+                            <Button AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                Style="{DynamicResource LiquidMaximizeButtonStyle}"
                                     Click="OnMaximizeRestoreClick"
                                     ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[window.maximize]}">
                                 <Path x:Name="MaximizeGlyphPath"
@@ -525,7 +552,8 @@
                                       Height="10"
                                       Stretch="None" />
                             </Button>
-                            <Button Style="{DynamicResource LiquidCloseButtonStyle}"
+                            <Button AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                Style="{DynamicResource LiquidCloseButtonStyle}"
                                     Click="OnCloseClick"
                                     ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[window.close]}" />
                         </StackPanel>
@@ -564,7 +592,8 @@
                                                Margin="0,0,12,0" />
 
                                     <WrapPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
-                                        <ToggleButton x:Name="PresetsDrawerToggle"
+                                        <ToggleButton AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.presetsLabel]}"
+                                            x:Name="PresetsDrawerToggle"
                                                       Style="{StaticResource StudioToolToggleButtonStyle}"
                                                       Margin="0,0,8,0">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -577,7 +606,8 @@
                                             </StackPanel>
                                         </ToggleButton>
 
-                                        <ToggleButton Style="{StaticResource StudioToolToggleButtonStyle}"
+                                        <ToggleButton AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.syncButton]}"
+                                            Style="{StaticResource StudioToolToggleButtonStyle}"
                                                       IsChecked="{Binding IsSyncPanelExpanded, Mode=OneWay}"
                                                       Command="{Binding ToggleSyncPanelCommand}">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -604,11 +634,13 @@
                                               Style="{StaticResource StudioComboBoxStyle}"
                                               ItemsSource="{Binding SourceDevices}"
                                               SelectedItem="{Binding SelectedSourceDevice, Mode=TwoWay}"
-                                              DisplayMemberPath="DisplayName"
-                                              ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.sourceSection]}"
+                                              ItemTemplate="{StaticResource DeviceNameTemplate}" TextSearch.TextPath="DisplayName"
+                                              AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.sourceSection]}"
+                                          ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}"
                                               Margin="0,0,10,0" />
 
-                                    <Button Grid.Column="1"
+                                    <Button AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                        Grid.Column="1"
                                             Style="{StaticResource IconButtonStyle}"
                                             Command="{Binding RefreshDevicesCommand}"
                                             ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.refreshTooltip]}"
@@ -618,7 +650,8 @@
                                               Width="15" Height="15" Stretch="Uniform" />
                                     </Button>
 
-                                    <Button Grid.Column="2"
+                                    <Button AutomationProperties.Name="{Binding MasterButtonText}"
+                                        Grid.Column="2"
                                             Style="{StaticResource MasterActionButtonStyle}"
                                             Command="{Binding ToggleRoutingCommand}"
                                             MinWidth="168"
@@ -636,7 +669,7 @@
                                                     </Style>
                                                 </Path.Style>
                                             </Path>
-                                            <TextBlock Text="{Binding MasterButtonText}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding MasterButtonText}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="188" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
                                 </Grid>
@@ -654,38 +687,46 @@
                                         BorderBrush="{DynamicResource BorderSubtleBrush}"
                                         BorderThickness="1"
                                         Visibility="{Binding IsChecked, ElementName=PresetsDrawerToggle, Converter={StaticResource BoolToVisibility}}">
-                                    <WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
-                                        <ComboBox Style="{StaticResource StudioComboBoxStyle}"
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.presetsLabel]}"
+                                            Style="{StaticResource StudioComboBoxStyle}"
                                                   ItemsSource="{Binding Presets}"
                                                   SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
                                                   DisplayMemberPath="Name"
-                                                  Width="165"
+                                                  ToolTip="{Binding SelectedItem.Name, RelativeSource={RelativeSource Self}}"
                                                   Height="34"
                                                   Margin="0,2,6,2" />
-                                        <Button Style="{StaticResource StudioSmallPillButtonStyle}"
+                                        <Button Grid.Column="1" Style="{StaticResource StudioSmallPillButtonStyle}"
                                                 Command="{Binding ApplyPresetCommand}"
                                                 Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.applyPreset]}"
                                                 Height="34" Margin="0,2,6,2" />
-                                        <Button Style="{StaticResource StudioSmallPillButtonStyle}"
+                                        <Button Grid.Column="2" Style="{StaticResource StudioSmallPillButtonStyle}"
                                                 Command="{Binding DeletePresetCommand}"
                                                 Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.deletePreset]}"
                                                 Foreground="{DynamicResource AccentRedBrush}"
                                                 Height="34" Margin="0,2,14,2" />
-                                        <Grid Width="155" Margin="0,2,6,2">
-                                            <TextBox Style="{StaticResource StudioTextBoxStyle}"
+                                        <Grid Grid.Column="3" Margin="0,2,6,2">
+                                            <TextBox AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.presetPlaceholder]}" Style="{StaticResource StudioTextBoxStyle}"
                                                      Text="{Binding NewPresetName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                      Height="34" FontSize="12.5" Padding="9,4" />
                                             <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.presetPlaceholder]}"
                                                        Foreground="{DynamicResource TextMutedBrush}"
-                                                       FontSize="12" IsHitTestVisible="False"
+                                                       TextTrimming="CharacterEllipsis" FontSize="13" IsHitTestVisible="False"
                                                        VerticalAlignment="Center" Margin="11,0,0,0"
                                                        Visibility="{Binding NewPresetName, Converter={StaticResource StringEmptyToVisibility}}" />
                                         </Grid>
-                                        <Button Style="{StaticResource StudioSmallPillButtonStyle}"
+                                        <Button Grid.Column="4" Style="{StaticResource StudioSmallPillButtonStyle}"
                                                 Command="{Binding SavePresetCommand}"
                                                 Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.savePreset]}"
                                                 Height="34" Margin="0,2,0,2" />
-                                    </WrapPanel>
+                                    </Grid>
                                 </Border>
 
 
@@ -704,37 +745,34 @@
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <Grid Grid.Row="0">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Row="0">
                                             <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[sync.title]}"
-                                                           FontSize="11" FontWeight="SemiBold"
+                                                           FontSize="12.5" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource AccentSkyBrush}" />
                                                 <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[sync.description]}"
-                                                           FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
                                                            TextWrapping="Wrap" Margin="0,2,0,0" />
                                             </StackPanel>
-                                            <Button Grid.Column="1"
+                                            <WrapPanel Margin="0,8,0,0">
+                                            <Button
                                                     Style="{StaticResource SecondaryActionButtonStyle}"
                                                     Command="{Binding ToggleClickTestCommand}"
                                                     Content="{Binding ClickTestButtonText}"
-                                                    Height="32" Padding="12,0" Margin="0,0,8,0"
+                                                    Height="36" Padding="12,0" Margin="0,0,8,0"
                                                     VerticalAlignment="Center" />
-                                            <Button Grid.Column="2"
+                                            <Button
                                                     Style="{StaticResource SecondaryActionButtonStyle}"
                                                     Command="{Binding RunAutoSyncCommand}"
                                                     Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[sync.autoSyncBtn]}"
-                                                    Height="32" Padding="12,0"
+                                                    Height="36" Padding="12,0"
                                                     VerticalAlignment="Center" />
-                                        </Grid>
+                                            </WrapPanel>
+                                        </StackPanel>
                                         <TextBlock Grid.Row="1"
                                                    Text="{Binding SyncStatusText}"
                                                    Visibility="{Binding SyncStatusText, Converter={StaticResource StringToVisibility}}"
-                                                   FontSize="12" Foreground="{DynamicResource AccentSkyBrush}"
+                                                   FontSize="13" Foreground="{DynamicResource AccentSkyBrush}"
                                                    TextWrapping="Wrap" Margin="0,8,0,0" />
                                     </Grid>
                                 </Border>
@@ -754,14 +792,14 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0"
                                                    Text="{Binding SharedAppBannerText}"
-                                                   FontSize="12" FontWeight="SemiBold"
+                                                   FontSize="13" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource SuccessTextBrush}"
                                                    VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
                                         <Button Grid.Column="1"
                                                 Style="{StaticResource SecondaryActionButtonStyle}"
                                                 Command="{Binding ClearAppMultiShareCommand}"
                                                 Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.returnSystemAudio]}"
-                                                Height="30" Padding="11,0" FontSize="11.5" />
+                                                Height="30" Padding="11,0" FontSize="12.5" />
                                     </Grid>
                                 </Border>
 
@@ -780,13 +818,13 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0"
                                                    Text="{Binding SmartBluetoothHintText}"
-                                                   FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}"
                                                    TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
                                         <Button Grid.Column="1"
                                                 Style="{StaticResource SecondaryActionButtonStyle}"
                                                 Command="{Binding SwapToBluetoothPrimaryCommand}"
                                                 Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.swapToBt]}"
-                                                Height="30" Padding="11,0" FontSize="11.5" />
+                                                Height="30" Padding="11,0" FontSize="12.5" />
                                     </Grid>
                                 </Border>
 
@@ -811,13 +849,13 @@
                                               Margin="0,0,10,0" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1"
                                                    Text="{Binding ConflictingPinnedAppsWarning}"
-                                                   FontSize="12" Foreground="{DynamicResource WarningTextBrush}"
+                                                   FontSize="13" Foreground="{DynamicResource WarningTextBrush}"
                                                    TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
                                         <Button Grid.Column="2"
                                                 Style="{StaticResource SecondaryActionButtonStyle}"
                                                 Command="{Binding ResetConflictingAppsCommand}"
                                                 Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.resetPinnedApps]}"
-                                                Height="30" Padding="11,0" FontSize="11.5" VerticalAlignment="Center" />
+                                                Height="30" Padding="11,0" FontSize="12.5" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                               </StackPanel>
@@ -831,12 +869,12 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0"
                                            Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.outputSection]}"
-                                           FontSize="11.5" FontWeight="SemiBold"
+                                           FontSize="12.5" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextMutedBrush}"
                                            VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding OutputSummaryText}"
-                                           FontSize="11.5"
+                                           FontSize="12.5"
                                            Foreground="{DynamicResource TextMutedBrush}"
                                            Typography.NumeralAlignment="Tabular"
                                            VerticalAlignment="Center" />
@@ -916,7 +954,7 @@
                                                                        TextTrimming="CharacterEllipsis" />
                                                             <TextBlock Text="{Binding FormatSummary}"
                                                                        FlowDirection="LeftToRight"
-                                                                       FontSize="11.5"
+                                                                       FontSize="12.5"
                                                                        Foreground="{DynamicResource TextMutedBrush}"
                                                                        TextTrimming="CharacterEllipsis"
                                                                        Margin="0,2,0,0" />
@@ -924,6 +962,24 @@
 
                                                         <!-- Right Action Cluster -->
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Button Click="OpenDeviceMemory" Width="34" Height="34" Margin="0,0,8,0"
+                                                                    Style="{StaticResource GhostIconButtonStyle}"
+                                                                    ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[memory.title]}"
+                                                                    AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+                                                                <TextBlock FontSize="17" FontFamily="Segoe UI Symbol" FontWeight="SemiBold">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Text" Value="•••" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                                                    <Setter Property="Text" Value="★" />
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentSkyBrush}" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </Button>
                                                             <!-- Buffer Health Pill -->
                                                             <Border Visibility="{Binding HasHealthBadge, Converter={StaticResource BoolToVisibility}}"
                                                                     CornerRadius="6"
@@ -962,10 +1018,12 @@
                                                             </Border>
 
                                                             <!-- Expandable EQ / Delay / Pan Button -->
-                                                            <Button Command="{Binding ToggleDspPanelCommand}"
+                                                            <Button ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.dspButton]}"
+                                                                AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                                                Command="{Binding ToggleDspPanelCommand}"
                                                                     IsEnabled="{Binding AreControlsEnabled}"
                                                                     Visibility="{Binding CanSelectAsOutput, Converter={StaticResource BoolToVisibility}}"
-                                                                    Height="30"
+                                                                    Height="34"
                                                                     Padding="10,0"
                                                                     Margin="0,0,12,0"
                                                                     VerticalAlignment="Center">
@@ -991,7 +1049,9 @@
                                                             </Button>
 
                                                             <!-- Alternatif A Rounded Route Toggle Switch -->
-                                                            <CheckBox Style="{StaticResource StudioChannelToggleStyle}"
+                                                            <CheckBox AutomationProperties.Name="{Binding Name}"
+                                                                ToolTip="{Binding Name}"
+                                                                Style="{StaticResource StudioChannelToggleStyle}"
                                                                       IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                                                       IsEnabled="{Binding CanSelectAsOutput}"
                                                                       Visibility="{Binding CanSelectAsOutput, Converter={StaticResource BoolToVisibility}}"
@@ -1006,7 +1066,7 @@
                                                                     Padding="10,4"
                                                                     VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.primaryBadge]}"
-                                                                           FontSize="10.5" FontWeight="SemiBold"
+                                                                           FontSize="11.5" FontWeight="SemiBold"
                                                                            Foreground="{DynamicResource AccentSkyBrush}" />
                                                             </Border>
                                                         </StackPanel>
@@ -1073,7 +1133,8 @@
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
 
-                                                        <Button Grid.Column="0"
+                                                        <Button AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                                            Grid.Column="0"
                                                                 Command="{Binding ToggleMuteCommand}"
                                                                 IsEnabled="{Binding AreControlsEnabled}"
                                                                 Margin="0,0,12,0"
@@ -1096,7 +1157,9 @@
                                                                   Width="15" Height="15" Stretch="Uniform" />
                                                         </Button>
 
-                                                        <Slider Grid.Column="1"
+                                                        <Slider AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.volume]}"
+                                                            ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.volume]}"
+                                                            Grid.Column="1"
                                                                 FlowDirection="LeftToRight"
                                                                 Style="{StaticResource StudioGain200FaderStyle}"
                                                                 Minimum="0"
@@ -1164,12 +1227,14 @@
                                                                           Width="13" Height="13" Stretch="Uniform"
                                                                           Margin="0,0,6,0" VerticalAlignment="Center" />
                                                                     <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.delayLabel]}"
-                                                                               FontSize="12" FontWeight="SemiBold"
+                                                                               FontSize="13" FontWeight="SemiBold"
                                                                                Foreground="{DynamicResource TextSecondaryBrush}"
                                                                                VerticalAlignment="Center" />
                                                                 </StackPanel>
 
-                                                                <Slider Grid.Column="1"
+                                                                <Slider AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.delayLabel]}"
+                                                                    ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.delayLabel]}"
+                                                                    Grid.Column="1"
                                                                         FlowDirection="LeftToRight"
                                                                         Style="{StaticResource StudioDelayFaderStyle}"
                                                                         Minimum="0"
@@ -1187,7 +1252,7 @@
                                                                                Text="{Binding DelayLabel}"
                                                                                FontFamily="Consolas, Segoe UI"
                                                                                Typography.NumeralAlignment="Tabular"
-                                                                               FontSize="12" FontWeight="SemiBold"
+                                                                               FontSize="13" FontWeight="SemiBold"
                                                                                Foreground="{DynamicResource DelayReadoutTextBrush}"
                                                                                HorizontalAlignment="Center" />
                                                                 </Border>
@@ -1205,17 +1270,22 @@
 
                                                                 <TextBlock Grid.Column="0"
                                                                            Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.panLabel]}"
-                                                                           FontSize="12" FontWeight="SemiBold"
+                                                                           FontSize="13" FontWeight="SemiBold"
                                                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                                                            VerticalAlignment="Center" Margin="0,0,10,0" />
 
                                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,10,0">
-                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="L" Command="{Binding SetPanLeftCommand}" MinWidth="28" Height="26" Padding="6,0" Margin="0,0,4,0" />
-                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="C" Command="{Binding SetPanCenterCommand}" MinWidth="28" Height="26" Padding="6,0" Margin="0,0,4,0" />
-                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="R" Command="{Binding SetPanRightCommand}" MinWidth="28" Height="26" Padding="6,0" />
+                                                                    <Button ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.left]}"
+                                                                        Style="{StaticResource StudioSmallPillButtonStyle}" Content="L" Command="{Binding SetPanLeftCommand}" MinWidth="32" Height="32" Padding="6,0" Margin="0,0,4,0" />
+                                                                    <Button ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.center]}"
+                                                                        Style="{StaticResource StudioSmallPillButtonStyle}" Content="C" Command="{Binding SetPanCenterCommand}" MinWidth="32" Height="32" Padding="6,0" Margin="0,0,4,0" />
+                                                                    <Button ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.right]}"
+                                                                        Style="{StaticResource StudioSmallPillButtonStyle}" Content="R" Command="{Binding SetPanRightCommand}" MinWidth="32" Height="32" Padding="6,0" />
                                                                 </StackPanel>
 
-                                                                <Slider Grid.Column="2"
+                                                                <Slider AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.panLabel]}"
+                                                                    ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.panLabel]}"
+                                                                    Grid.Column="2"
                                                                         FlowDirection="LeftToRight"
                                                                         Style="{StaticResource StudioPanFaderStyle}"
                                                                         Minimum="-1"
@@ -1229,7 +1299,7 @@
                                                                         MinWidth="44" Margin="10,0,16,0">
                                                                     <TextBlock Text="{Binding PanLabel}"
                                                                                FontFamily="Consolas, Segoe UI"
-                                                                               FontSize="12" FontWeight="SemiBold"
+                                                                               FontSize="13" FontWeight="SemiBold"
                                                                                Foreground="{DynamicResource AccentSkyBrush}"
                                                                                HorizontalAlignment="Center" />
                                                                 </Border>
@@ -1254,12 +1324,12 @@
                                                                           VerticalAlignment="Center"
                                                                           Margin="0,0,14,0" />
                                                                 <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqFlat]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Flat" Height="26" Padding="9,0" Margin="0,2,4,2" />
-                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqBass]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="BassBoost" Height="26" Padding="9,0" Margin="0,2,4,2" />
-                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqVocal]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Vocal" Height="26" Padding="9,0" Margin="0,2,4,2" />
-                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqCinema]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Cinema" Height="26" Padding="9,0" Margin="0,2,4,2" />
-                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqTreble]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Treble" Height="26" Padding="9,0" Margin="0,2,4,2" />
-                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqNight]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="LateNight" Height="26" Padding="9,0" Margin="0,2,0,2" />
+                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqFlat]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Flat" Height="32" Padding="9,0" Margin="0,2,4,2" />
+                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqBass]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="BassBoost" Height="32" Padding="9,0" Margin="0,2,4,2" />
+                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqVocal]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Vocal" Height="32" Padding="9,0" Margin="0,2,4,2" />
+                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqCinema]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Cinema" Height="32" Padding="9,0" Margin="0,2,4,2" />
+                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqTreble]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="Treble" Height="32" Padding="9,0" Margin="0,2,4,2" />
+                                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.eqNight]}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="LateNight" Height="32" Padding="9,0" Margin="0,2,0,2" />
                                                                 </WrapPanel>
                                                             </Grid>
 
@@ -1274,13 +1344,15 @@
                                                                     <DataTemplate>
                                                                         <StackPanel HorizontalAlignment="Center" Margin="2,0">
                                                                             <TextBlock Text="{Binding GainLabel}"
-                                                                                       FontSize="10.5"
+                                                                                       FontSize="11.5"
                                                                                        FontFamily="Consolas, Segoe UI"
                                                                                        Typography.NumeralAlignment="Tabular"
                                                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                                                        HorizontalAlignment="Center"
                                                                                        Margin="0,0,0,3" />
-                                                                            <Slider Style="{StaticResource StudioEqBandFaderStyle}"
+                                                                            <Slider AutomationProperties.Name="{Binding Label, StringFormat={}{0} Hz}"
+                                                                                ToolTip="{Binding Label, StringFormat={}{0} Hz}"
+                                                                                Style="{StaticResource StudioEqBandFaderStyle}"
                                                                                     Minimum="-12"
                                                                                     Maximum="12"
                                                                                     TickFrequency="0.5"
@@ -1288,7 +1360,7 @@
                                                                                     MouseDoubleClick="OnEqBandDoubleClick"
                                                                                     HorizontalAlignment="Center" />
                                                                             <TextBlock Text="{Binding Label}"
-                                                                                       FontSize="10"
+                                                                                       FontSize="11"
                                                                                        FontWeight="SemiBold"
                                                                                        FontFamily="Consolas, Segoe UI"
                                                                                        Foreground="{DynamicResource TextMutedBrush}"
@@ -1306,7 +1378,7 @@
                                                                Margin="2,8,0,0"
                                                                Text="{Binding ErrorText}"
                                                                Visibility="{Binding ErrorText, Converter={StaticResource StringToVisibility}}"
-                                                               FontSize="12"
+                                                               FontSize="13"
                                                                Foreground="{DynamicResource AccentRedBrush}"
                                                                TextWrapping="Wrap" />
                                                 </Grid>
@@ -1332,11 +1404,13 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0"
                                                    Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.tipText]}"
-                                                   FontSize="11.5"
+                                                   FontSize="12.5"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap"
                                                    VerticalAlignment="Center" />
-                                        <Button Grid.Column="1"
+                                        <Button ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[window.close]}"
+                                            AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                            Grid.Column="1"
                                                 Style="{StaticResource GhostIconButtonStyle}"
                                                 Command="{Binding DismissTipCommand}"
                                                 Margin="8,0,0,0"
@@ -1371,12 +1445,12 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.appRouting]}"
+                                    <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.appRouting]}"
                                                FontSize="21" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <TextBlock Text="{Binding StatusMessage}"
                                                ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
-                                               FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap">
+                                               FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
@@ -1390,7 +1464,8 @@
                                     </TextBlock>
                                 </StackPanel>
 
-                                <Button Grid.Column="1"
+                                <Button AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                    Grid.Column="1"
                                         Style="{StaticResource IconButtonStyle}"
                                         Command="{Binding RefreshCommand}"
                                         ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.refreshTooltip]}"
@@ -1415,11 +1490,11 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0"
                                            Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.activeAppsSection]}"
-                                           FontSize="11.5" FontWeight="SemiBold"
+                                           FontSize="12.5" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextMutedBrush}" />
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding AppCountSummary}"
-                                           FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
+                                           FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}"
                                            Typography.NumeralAlignment="Tabular" />
                             </Grid>
 
@@ -1508,7 +1583,7 @@
                                                                     </Ellipse.Style>
                                                                 </Ellipse>
                                                                 <TextBlock Text="{Binding ProcessSubtitle}"
-                                                                           FontSize="11.5"
+                                                                           FontSize="12.5"
                                                                            Foreground="{DynamicResource TextMutedBrush}"
                                                                            TextTrimming="CharacterEllipsis" />
                                                             </StackPanel>
@@ -1533,12 +1608,14 @@
                                                             </Button.Style>
                                                         </Button>
 
-                                                        <ComboBox Grid.Column="3"
+                                                        <ComboBox AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.outputSection]}"
+                                                            Grid.Column="3"
                                                                   Style="{StaticResource StudioComboBoxStyle}"
                                                                   ItemsSource="{Binding DataContext.AppRouting.AvailableOutputs, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                   SelectedItem="{Binding SelectedOutputDevice, Mode=TwoWay}"
-                                                                  IsDropDownOpen="{Binding IsDropdownOpen, Mode=TwoWay}"
-                                                                  DisplayMemberPath="DisplayName"
+                                                                  ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}"
+                                                              IsDropDownOpen="{Binding IsDropdownOpen, Mode=TwoWay}"
+                                                                  ItemTemplate="{StaticResource DeviceNameTemplate}" TextSearch.TextPath="DisplayName"
                                                                   Height="36" VerticalAlignment="Center" />
                                                     </Grid>
 
@@ -1550,7 +1627,8 @@
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
 
-                                                        <Button Grid.Column="0"
+                                                        <Button AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                                            Grid.Column="0"
                                                                 Command="{Binding ToggleMuteCommand}"
                                                                 Margin="0,0,12,0"
                                                                 ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[appRouting.toggleMuteTooltip]}">
@@ -1572,7 +1650,9 @@
                                                                   Width="15" Height="15" Stretch="Uniform" />
                                                         </Button>
 
-                                                        <Slider Grid.Column="1"
+                                                        <Slider AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.volume]}"
+                                                            ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.volume]}"
+                                                            Grid.Column="1"
                                                                 FlowDirection="LeftToRight"
                                                                 Style="{StaticResource StudioVolumeFaderStyle}"
                                                                 Minimum="0"
@@ -1602,7 +1682,7 @@
                                                                Margin="2,8,0,0"
                                                                Text="{Binding ErrorText}"
                                                                Visibility="{Binding ErrorText, Converter={StaticResource StringToVisibility}}"
-                                                               FontSize="12" Foreground="{DynamicResource AccentRedBrush}"
+                                                               FontSize="13" Foreground="{DynamicResource AccentRedBrush}"
                                                                TextWrapping="Wrap" />
                                                 </Grid>
                                             </Border>
@@ -1628,11 +1708,11 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.micDenoiser]}"
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.micDenoiser]}"
                                                    FontSize="21" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                         <TextBlock Text="{Binding StatusText}"
-                                                   FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0">
+                                                   FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
@@ -1648,7 +1728,9 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                     </StackPanel>
-                                    <Button Grid.Column="1"
+                                    <Button ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.refreshTooltip]}"
+                                        AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                        Grid.Column="1"
                                             Style="{StaticResource IconButtonStyle}"
                                             Command="{Binding RefreshCommand}"
                                             Margin="0,0,8,0" VerticalAlignment="Center">
@@ -1692,21 +1774,23 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.inputLabel]}"
-                                                       FontSize="11.5" FontWeight="SemiBold"
+                                                       FontSize="12.5" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6" />
-                                            <ComboBox Style="{StaticResource StudioComboBoxStyle}"
+                                            <ComboBox AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.inputLabel]}"
+                                                Style="{StaticResource StudioComboBoxStyle}"
                                                       ItemsSource="{Binding CaptureDevices}"
                                                       SelectedItem="{Binding SelectedMic, Mode=TwoWay}"
-                                                      DisplayMemberPath="DisplayName" ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}" />
+                                                      ItemTemplate="{StaticResource DeviceNameTemplate}" TextSearch.TextPath="DisplayName" ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.outputLabel]}"
-                                                       FontSize="11.5" FontWeight="SemiBold"
+                                                       FontSize="12.5" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6" />
-                                            <ComboBox Style="{StaticResource StudioComboBoxStyle}"
+                                            <ComboBox AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.outputLabel]}"
+                                                Style="{StaticResource StudioComboBoxStyle}"
                                                       ItemsSource="{Binding OutputDevices}"
                                                       SelectedItem="{Binding SelectedOutput, Mode=TwoWay}"
-                                                      DisplayMemberPath="DisplayName" ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}" />
+                                                      ItemTemplate="{StaticResource DeviceNameTemplate}" TextSearch.TextPath="DisplayName" ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -1733,7 +1817,8 @@
                                                        FontSize="12.5" FontWeight="Medium"
                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                        VerticalAlignment="Center" Margin="0,0,12,0" />
-                                            <ComboBox Grid.Column="1"
+                                            <ComboBox AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.strengthLabel]}"
+                                                Grid.Column="1"
                                                       Style="{StaticResource StudioComboBoxStyle}"
                                                       ItemsSource="{Binding SuppressionLevels}"
                                                       SelectedIndex="{Binding SelectedLevelIndex, Mode=TwoWay}"
@@ -1756,7 +1841,9 @@
                                                        FontSize="12.5" FontWeight="Medium"
                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                        VerticalAlignment="Center" Margin="0,0,12,0" />
-                                            <Slider Grid.Column="1"
+                                            <Slider AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.volume]}"
+                                                ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.volume]}"
+                                                Grid.Column="1"
                                                     FlowDirection="LeftToRight"
                                                     Style="{StaticResource StudioGain200FaderStyle}"
                                                     Minimum="0" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True"
@@ -1790,7 +1877,7 @@
 
                                                 <TextBlock Grid.Row="0" Grid.Column="0"
                                                            Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.rawMeter]}"
-                                                           FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
                                                            VerticalAlignment="Center" Margin="0,0,14,0" />
                                                 <ProgressBar Grid.Row="0" Grid.Column="1"
                                                              Style="{StaticResource StudioLedMeterRecessedStyle}"
@@ -1799,7 +1886,7 @@
 
                                                 <TextBlock Grid.Row="2" Grid.Column="0"
                                                            Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.cleanMeter]}"
-                                                           FontSize="12" FontWeight="SemiBold"
+                                                           FontSize="13" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource SuccessTextBrush}"
                                                            VerticalAlignment="Center" Margin="0,0,14,0" />
                                                 <ProgressBar Grid.Row="2" Grid.Column="1"
@@ -1819,7 +1906,7 @@
                                         CornerRadius="10"
                                         Padding="14,11">
                                     <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[mic.virtualTip]}"
-                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
                                                TextWrapping="Wrap" LineHeight="18" />
                                 </Border>
                             </StackPanel>
@@ -1834,7 +1921,7 @@
                                       HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,6,0">
                                 <!-- Clean Header -->
-                                <StackPanel Margin="0,0,0,14">
+                                <StackPanel Margin="0,0,0,10">
                                     <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[tab.lanMixer]}"
                                                FontSize="21" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -1856,70 +1943,12 @@
                                             BorderBrush="{DynamicResource DividerBrush}"
                                             BorderThickness="1"
                                             CornerRadius="12"
-                                            Padding="18,16">
+                                            Padding="15,13">
                                         <StackPanel>
-                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.hostTitle]}"
-                                                       FontSize="11.5" FontWeight="SemiBold"
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.hostTitle], StringFormat={}1.  {0}}"
+                                                       FontSize="14" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource AccentSkyBrush}"
-                                                       Margin="0,0,0,14" />
-
-                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.localIpLabel]}"
-                                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
-                                            <Border Background="{DynamicResource BgRecessedBrush}"
-                                                    CornerRadius="8" Padding="12,9" Margin="0,5,0,14">
-                                                <TextBlock FlowDirection="LeftToRight"
-                                                           Text="{Binding LocalIpText}"
-                                                           TextWrapping="Wrap"
-                                                           FontFamily="Consolas, Segoe UI"
-                                                           FontSize="13.5" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            </Border>
-
-                                            <Grid Margin="0,0,0,5">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0"
-                                                           Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.pinLabel]}"
-                                                           FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
-                                                           VerticalAlignment="Center" />
-                                                <Button Grid.Column="1"
-                                                        Style="{StaticResource StudioSmallPillButtonStyle}"
-                                                        Command="{Binding RegeneratePinCommand}"
-                                                        Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.newPin]}"
-                                                        Height="28" Padding="10,0" />
-                                            </Grid>
-
-                                            <!-- Large High-Contrast Readable Host PIN -->
-                                            <Border Background="{DynamicResource PinSurfaceBrush}"
-                                                    BorderBrush="{DynamicResource PinBorderBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="9"
-                                                    Padding="12,10"
-                                                    Margin="0,0,0,14">
-                                                <TextBlock FlowDirection="LeftToRight"
-                                                           Text="{Binding HostPin}"
-                                                           FontFamily="Consolas, Courier New, monospace"
-                                                           FontSize="22"
-                                                           FontWeight="Bold"
-                                                           Foreground="{DynamicResource PinTextBrush}"
-                                                           HorizontalAlignment="Center" />
-                                            </Border>
-
-                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.tlsCode]}"
-                                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
-                                            <TextBox Style="{StaticResource StudioTextBoxStyle}"
-                                                     FlowDirection="LeftToRight"
-                                                     IsReadOnly="True"
-                                                     Text="{Binding HostCode, Mode=OneWay}"
-                                                     FontFamily="Consolas, Courier New, monospace"
-                                                     FontSize="12.5"
-                                                     Padding="6,2"
-                                                     MinHeight="56"
-                                                     VerticalContentAlignment="Top"
-                                                     TextWrapping="Wrap"
-                                                     Margin="0,5,0,14" />
+                                                       Margin="0,0,0,10" />
 
                                             <Button Command="{Binding ToggleHostCommand}"
                                                     Content="{Binding HostButtonText}"
@@ -1937,8 +1966,81 @@
                                                 </Button.Style>
                                             </Button>
 
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.localIpLabel]}"
+                                                       FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding LocalIpText, Converter={StaticResource LanAddresses}}" Margin="0,1,0,10">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,4,0,0">
+                                                            <Button DockPanel.Dock="Right" Style="{StaticResource LanCopyButton}" Tag="{Binding}"
+                                                                    ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.copyIp]}" />
+                                                            <Border Background="{DynamicResource BgRecessedBrush}" CornerRadius="8" Padding="8,9">
+                                                                <TextBlock FlowDirection="LeftToRight" Text="{Binding}" TextWrapping="Wrap"
+                                                                           FontFamily="Consolas, Segoe UI" FontSize="13.5" FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            </Border>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <Grid Margin="0,0,0,5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.pinLabel]}"
+                                                           FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                <Button Grid.Column="1"
+                                                        Style="{StaticResource StudioSmallPillButtonStyle}"
+                                                        Command="{Binding RegeneratePinCommand}"
+                                                        Content="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.newPin]}"
+                                                        Height="32" Padding="10,0" />
+                                            </Grid>
+
+                                            <!-- Large High-Contrast Readable Host PIN -->
+                                            <DockPanel Margin="0,0,0,10">
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource LanCopyButton}" Tag="{Binding HostPin}"
+                                                        ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.copyPin]}" />
+                                                <Border Background="{DynamicResource PinSurfaceBrush}"
+                                                        BorderBrush="{DynamicResource PinBorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="9"
+                                                        Padding="6,7"
+                                                        Margin="0">
+                                                    <TextBlock FlowDirection="LeftToRight"
+                                                               Text="{Binding HostPin}"
+                                                               FontFamily="Consolas, Courier New, monospace"
+                                                               FontSize="22"
+                                                               FontWeight="Bold"
+                                                               Foreground="{DynamicResource PinTextBrush}"
+                                                               HorizontalAlignment="Center" />
+                                                </Border>
+                                            </DockPanel>
+
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.tlsCode]}"
+                                                       FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <DockPanel Margin="0,5,0,10">
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource LanCopyButton}" Tag="{Binding HostCode}"
+                                                        ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.copyTls]}" />
+                                                <TextBox Style="{StaticResource StudioTextBoxStyle}"
+                                                         FlowDirection="LeftToRight"
+                                                         IsReadOnly="True"
+                                                         Text="{Binding HostCode, Mode=OneWay}"
+                                                         FontFamily="Consolas, Courier New, monospace"
+                                                         FontSize="12.5"
+                                                         Padding="6,2"
+                                                         MinHeight="52"
+                                                         VerticalContentAlignment="Top"
+                                                         TextWrapping="Wrap"
+                                                         Margin="0" />
+                                            </DockPanel>
+
+
                                             <TextBlock Text="{Binding HostStatusText}"
-                                                       FontSize="12"
+                                                       FontSize="13"
                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                        TextWrapping="Wrap" />
                                         </StackPanel>
@@ -1950,129 +2052,81 @@
                                             BorderBrush="{DynamicResource DividerBrush}"
                                             BorderThickness="1"
                                             CornerRadius="12"
-                                            Padding="18,16">
+                                            Padding="15,13">
                                         <StackPanel>
-                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.clientTitle]}"
-                                                       FontSize="11.5" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                                       Margin="0,0,0,14" />
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.clientTitle], StringFormat={}2.  {0}}"
+                                                       FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AccentSkyBrush}"
+                                                       Margin="0,0,0,10" />
 
-                                            <Grid Margin="0,0,0,12">
+                                            <Grid Margin="0,0,0,10">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="1.35*" />
                                                     <ColumnDefinition Width="10" />
                                                     <ColumnDefinition Width="1*" />
                                                 </Grid.ColumnDefinitions>
-                                                <Grid Grid.Column="0">
-                                                    <TextBox Style="{StaticResource StudioTextBoxStyle}"
-                                                             FlowDirection="LeftToRight"
-                                                             Text="{Binding RemoteHostIp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             MinHeight="38" Padding="4,2" />
-                                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.hostIpPlaceholder]}"
-                                                               Foreground="{DynamicResource TextMutedBrush}"
-                                                               FontSize="12" IsHitTestVisible="False"
-                                                               VerticalAlignment="Center" Margin="6,0,0,0"
-                                                               Visibility="{Binding RemoteHostIp, Converter={StaticResource StringEmptyToVisibility}}" />
-                                                </Grid>
-                                                <Grid Grid.Column="2">
-                                                    <TextBox Style="{StaticResource StudioTextBoxStyle}"
-                                                             FlowDirection="LeftToRight"
-                                                             Text="{Binding RemotePin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             MinHeight="38" Padding="4,2" />
-                                                    <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.pinPlaceholder]}"
-                                                               Foreground="{DynamicResource TextMutedBrush}"
-                                                               FontSize="12" IsHitTestVisible="False"
-                                                               VerticalAlignment="Center" Margin="6,0,0,0"
-                                                               Visibility="{Binding RemotePin, Converter={StaticResource StringEmptyToVisibility}}" />
-                                                </Grid>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="IP" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                                    <Grid>
+                                                        <TextBox Style="{StaticResource StudioTextBoxStyle}"
+                                                                 FlowDirection="LeftToRight"
+                                                                 AutomationProperties.Name="IP" Text="{Binding RemoteHostIp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                 MinHeight="38" Padding="4,2" />
+                                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.hostIpPlaceholder]}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" FontSize="13" IsHitTestVisible="False"
+                                                                   VerticalAlignment="Center" Margin="6,0,0,0"
+                                                                   Visibility="{Binding RemoteHostIp, Converter={StaticResource StringEmptyToVisibility}}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="PIN" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                                                    <Grid>
+                                                        <TextBox Style="{StaticResource StudioTextBoxStyle}"
+                                                                 FlowDirection="LeftToRight"
+                                                                 AutomationProperties.Name="PIN" Text="{Binding RemotePin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                 MinHeight="38" Padding="4,2" />
+                                                        <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.pinPlaceholder]}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis" FontSize="13" IsHitTestVisible="False"
+                                                                   VerticalAlignment="Center" Margin="6,0,0,0"
+                                                                   Visibility="{Binding RemotePin, Converter={StaticResource StringEmptyToVisibility}}" />
+                                                    </Grid>
+                                                </StackPanel>
                                             </Grid>
 
                                             <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.tlsCode]}"
-                                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
+                                                       FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <TextBox Style="{StaticResource StudioTextBoxStyle}"
                                                      FlowDirection="LeftToRight"
-                                                     Text="{Binding RemoteCode, UpdateSourceTrigger=PropertyChanged}"
+                                                     AutomationProperties.Name="TLS" Text="{Binding RemoteCode, UpdateSourceTrigger=PropertyChanged}"
                                                      FontFamily="Consolas, Courier New, monospace"
                                                      FontSize="12.5"
                                                      Padding="6,2"
-                                                     MinHeight="56"
+                                                     MinHeight="52"
                                                      VerticalContentAlignment="Top"
                                                      TextWrapping="Wrap"
                                                      Margin="0,5,0,12" />
 
                                             <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.targetOutput]}"
-                                                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
+                                                       FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
                                                        Margin="0,0,0,5" />
-                                            <ComboBox Style="{StaticResource StudioComboBoxStyle}"
+                                            <ComboBox AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.targetOutput]}"
+                                                Style="{StaticResource StudioComboBoxStyle}"
                                                       ItemsSource="{Binding OutputDevices}"
                                                       SelectedItem="{Binding SelectedClientOutput, Mode=TwoWay}"
                                                       ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}"
-                                                      DisplayMemberPath="DisplayName"
+                                                      ItemTemplate="{StaticResource DeviceNameTemplate}" TextSearch.TextPath="DisplayName"
                                                       Height="38" Margin="0,0,0,10" />
-
-                                            <!-- Remote Volume (0–200%) -->
-                                            <Grid Margin="0,0,0,10">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <Slider Grid.Column="0"
-                                                        FlowDirection="LeftToRight"
-                                                        Style="{StaticResource StudioGain200FaderStyle}"
-                                                        Minimum="0" Maximum="200"
-                                                        Value="{Binding ClientVolumePercent, Mode=TwoWay}"
-                                                        VerticalAlignment="Center" />
-                                                <Border Grid.Column="1" Style="{StaticResource StudioReadoutBadgeStyle}" MinWidth="54" Margin="10,0,0,0">
-                                                    <TextBlock FlowDirection="LeftToRight"
-                                                               Text="{Binding ClientVolumeLabel}"
-                                                               FontFamily="Consolas, Segoe UI"
-                                                               Typography.NumeralAlignment="Tabular"
-                                                               FontSize="12" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource VolumeReadoutTextBrush}"
-                                                               HorizontalAlignment="Center" />
-                                                </Border>
-                                            </Grid>
-
-                                            <!-- Continuous Ear Balance / Pan (L / C / R + Slider) -->
-                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.earBalance]}"
-                                                       FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
-                                                       Margin="0,0,0,4" />
-                                            <Grid Margin="0,0,0,10">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,8,0">
-                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="L" Command="{Binding SetPanLeftCommand}" MinWidth="26" Height="26" Padding="5,0" Margin="0,0,3,0" />
-                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="C" Command="{Binding SetPanCenterCommand}" MinWidth="26" Height="26" Padding="5,0" Margin="0,0,3,0" />
-                                                    <Button Style="{StaticResource StudioSmallPillButtonStyle}" Content="R" Command="{Binding SetPanRightCommand}" MinWidth="26" Height="26" Padding="5,0" />
-                                                </StackPanel>
-                                                <Slider Grid.Column="1"
-                                                        FlowDirection="LeftToRight"
-                                                        Style="{StaticResource StudioPanFaderStyle}"
-                                                        Minimum="-1" Maximum="1" TickFrequency="0.05"
-                                                        Value="{Binding ClientPan, Mode=TwoWay}"
-                                                        VerticalAlignment="Center" />
-                                                <Border Grid.Column="2" Style="{StaticResource StudioReadoutBadgeStyle}" MinWidth="40" Margin="8,0,0,0">
-                                                    <TextBlock Text="{Binding ClientPanLabel}"
-                                                               FontFamily="Consolas, Segoe UI"
-                                                               FontSize="11.5" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource AccentSkyBrush}"
-                                                               HorizontalAlignment="Center" />
-                                                </Border>
-                                            </Grid>
-
-                                            <!-- Receiver 24-Segment LED Meter -->
-                                            <ProgressBar Style="{StaticResource StudioVuMeterStyle}"
-                                                         Value="{Binding ReceiverPeak, Mode=OneWay}"
-                                                         Margin="0,0,0,12" />
 
                                             <Button Command="{Binding ToggleClientCommand}"
                                                     Content="{Binding ClientButtonText}"
                                                     Height="40" Margin="0,0,0,10">
                                                 <Button.Style>
                                                     <Style TargetType="Button" BasedOn="{StaticResource SecondaryActionButtonStyle}">
+                                                        <Setter Property="Background" Value="{DynamicResource MasterActionBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource MasterActionBrush}" />
+                                                        <Setter Property="Foreground" Value="White" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsReceiving}" Value="True">
                                                                 <Setter Property="Background" Value="{DynamicResource MasterStopBrush}" />
@@ -2085,7 +2139,7 @@
                                             </Button>
 
                                             <TextBlock Text="{Binding ClientStatusText}"
-                                                       FontSize="12" TextWrapping="Wrap">
+                                                       FontSize="13" TextWrapping="Wrap">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
@@ -2101,9 +2155,76 @@
                                                 </TextBlock.Style>
                                             </TextBlock>
 
+                                            <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Margin="0,12" />
+                                            <!-- Remote Volume (0–200%) -->
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Slider AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.volume]}"
+                                                    ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.volume]}"
+                                                    Grid.Column="0"
+                                                        FlowDirection="LeftToRight"
+                                                        Style="{StaticResource StudioGain200FaderStyle}"
+                                                        Minimum="0" Maximum="200"
+                                                        Value="{Binding ClientVolumePercent, Mode=TwoWay}"
+                                                        VerticalAlignment="Center" />
+                                                <Border Grid.Column="1" Style="{StaticResource StudioReadoutBadgeStyle}" MinWidth="54" Margin="10,0,0,0">
+                                                    <TextBlock FlowDirection="LeftToRight"
+                                                               Text="{Binding ClientVolumeLabel}"
+                                                               FontFamily="Consolas, Segoe UI"
+                                                               Typography.NumeralAlignment="Tabular"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource VolumeReadoutTextBrush}"
+                                                               HorizontalAlignment="Center" />
+                                                </Border>
+                                            </Grid>
+
+                                            <!-- Continuous Ear Balance / Pan (L / C / R + Slider) -->
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.earBalance]}"
+                                                       FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Margin="0,0,0,4" />
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,8,0">
+                                                    <Button ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.left]}"
+                                                        Style="{StaticResource StudioSmallPillButtonStyle}" Content="L" Command="{Binding SetPanLeftCommand}" MinWidth="32" Height="32" Padding="5,0" Margin="0,0,3,0" />
+                                                    <Button ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.center]}"
+                                                        Style="{StaticResource StudioSmallPillButtonStyle}" Content="C" Command="{Binding SetPanCenterCommand}" MinWidth="32" Height="32" Padding="5,0" Margin="0,0,3,0" />
+                                                    <Button ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[audio.right]}"
+                                                        Style="{StaticResource StudioSmallPillButtonStyle}" Content="R" Command="{Binding SetPanRightCommand}" MinWidth="32" Height="32" Padding="5,0" />
+                                                </StackPanel>
+                                                <Slider AutomationProperties.Name="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.panLabel]}"
+                                                    ToolTip="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[multi.panLabel]}"
+                                                    Grid.Column="1"
+                                                        FlowDirection="LeftToRight"
+                                                        Style="{StaticResource StudioPanFaderStyle}"
+                                                        Minimum="-1" Maximum="1" TickFrequency="0.05"
+                                                        Value="{Binding ClientPan, Mode=TwoWay}"
+                                                        VerticalAlignment="Center" />
+                                                <Border Grid.Column="2" Style="{StaticResource StudioReadoutBadgeStyle}" MinWidth="40" Margin="8,0,0,0">
+                                                    <TextBlock Text="{Binding ClientPanLabel}"
+                                                               FontFamily="Consolas, Segoe UI"
+                                                               FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentSkyBrush}"
+                                                               HorizontalAlignment="Center" />
+                                                </Border>
+                                            </Grid>
+
+                                            <!-- Receiver 24-Segment LED Meter -->
+                                            <ProgressBar Style="{StaticResource StudioVuMeterStyle}"
+                                                         Value="{Binding ReceiverPeak, Mode=OneWay}"
+                                                         Margin="0,0,0,10" />
+
+
                                             <TextBlock Text="{Binding ReceiverMetricsText}"
                                                        Visibility="{Binding ReceiverMetricsText, Converter={StaticResource StringToVisibility}}"
-                                                       FontSize="11.5" FontFamily="Consolas, Segoe UI"
+                                                       FontSize="12.5" FontFamily="Consolas, Segoe UI"
                                                        Typography.NumeralAlignment="Tabular"
                                                        Foreground="{DynamicResource SuccessTextBrush}"
                                                        Margin="0,4,0,0" />
@@ -2138,7 +2259,7 @@
                                         Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.automationTitle]}"
-                                                   FontSize="11.5" FontWeight="SemiBold"
+                                                   FontSize="12.5" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource AccentSkyBrush}"
                                                    Margin="0,0,0,12" />
                                         <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}"
@@ -2168,7 +2289,7 @@
                                         Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.hotkeysTitle]}"
-                                                   FontSize="11.5" FontWeight="SemiBold"
+                                                   FontSize="12.5" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource AccentSkyBrush}"
                                                    Margin="0,0,0,12" />
                                         <CheckBox Style="{StaticResource ToggleSwitchCheckBoxStyle}"
@@ -2178,11 +2299,11 @@
                                         <Border Background="{DynamicResource BgRecessedBrush}"
                                                 CornerRadius="8" Padding="14,10">
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.hkToggle]}"
+                                                <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.hkToggle]}"
                                                            FontSize="12.5" FontFamily="Consolas, Segoe UI"
                                                            Foreground="{DynamicResource TextPrimaryBrush}"
                                                            Margin="0,0,0,5" />
-                                                <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.hkPresets]}"
+                                                <TextBlock TextWrapping="Wrap" Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.hkPresets]}"
                                                            FontSize="12.5" FontFamily="Consolas, Segoe UI"
                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
@@ -2198,14 +2319,14 @@
                                         Padding="18,16">
                                     <StackPanel>
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.aboutTitle]}"
-                                                   FontSize="11.5" FontWeight="SemiBold"
+                                                   FontSize="12.5" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource SuccessTextBrush}"
                                                    Margin="0,0,0,10" />
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.aboutDesc]}"
                                                    FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap" LineHeight="18" Margin="0,0,0,12" />
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.licenseText]}"
-                                                   FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
+                                                   FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}"
                                                    TextWrapping="Wrap" />
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[settings.trademarkDisclaimer]}"
                                                    FontSize="11" Foreground="{DynamicResource TextMutedBrush}"

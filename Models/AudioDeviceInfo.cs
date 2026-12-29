@@ -30,9 +30,20 @@ public sealed class AudioDeviceInfo : INotifyPropertyChanged
     public required int Channels { get; init; }
     public required AudioDeviceType DeviceType { get; init; }
 
+    private string? _alias;
+    public string PreferredName => string.IsNullOrWhiteSpace(_alias) ? FriendlyName : _alias;
+
+    internal void SetAlias(string? alias)
+    {
+        if (_alias == alias) return;
+        _alias = alias;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PreferredName)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayName)));
+    }
+
     public string DisplayName => IsDefault
-        ? LocalizationService.Instance.Format("device.defaultSuffix", FriendlyName)
-        : FriendlyName;
+        ? LocalizationService.Instance.Format("device.defaultSuffix", PreferredName)
+        : PreferredName;
 
     public string FormatSummary
     {

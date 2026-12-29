@@ -35,21 +35,21 @@
     <Color x:Key="DividerColor">#252A32</Color>
     <Color x:Key="ReadoutBorderColor">#2E3540</Color>
     <Color x:Key="TextPrimaryColor">#F1F3F6</Color>
-    <Color x:Key="TextSecondaryColor">#B5BCC8</Color>
-    <Color x:Key="TextMutedColor">#919AA8</Color>
+    <Color x:Key="TextSecondaryColor">#C4CBD6</Color>
+    <Color x:Key="TextMutedColor">#A5AFBF</Color>
     <Color x:Key="VolumeReadoutTextColor">#E8EDF5</Color>
     <Color x:Key="DelayReadoutTextColor">#C9D3E3</Color>
 
     <!-- Single Primary Accent: Studio Blue -->
-    <Color x:Key="AccentBlueColor">#2F74F5</Color>
+    <Color x:Key="AccentBlueColor">#2165D9</Color>
     <Color x:Key="AccentSkyColor">#79B0FF</Color>
-    <Color x:Key="AccentBlueHoverColor">#4285F8</Color>
+    <Color x:Key="AccentBlueHoverColor">#205ABE</Color>
     <Color x:Key="AccentBluePressedColor">#1F5CD1</Color>
     <Color x:Key="AccentBlueSubtleColor">#172338</Color>
     <Color x:Key="AccentBlueBorderColor">#2E5392</Color>
 
     <!-- Secondary Accent Slots Mapped Calmly to Studio Blue / Cool Slate (No Purple Competition) -->
-    <Color x:Key="AccentPurpleColor">#2F74F5</Color>
+    <Color x:Key="AccentPurpleColor">#2165D9</Color>
     <Color x:Key="AccentPurpleLightColor">#79B0FF</Color>
     <Color x:Key="AccentPurpleSubtleColor">#172338</Color>
     <Color x:Key="AccentPurpleBorderColor">#2E5392</Color>
@@ -91,7 +91,7 @@
     <Color x:Key="MeterSegmentOffColor">#282E38</Color>
     <Color x:Key="CardPrimaryBgColor">#182233</Color>
     <Color x:Key="CardPassiveBgColor">#1A1D23</Color>
-    <Color x:Key="MeterLedStartColor">#2F74F5</Color>
+    <Color x:Key="MeterLedStartColor">#2165D9</Color>
     <Color x:Key="MeterLedEndColor">#38BDF8</Color>
     <Color x:Key="MeterLedCleanStartColor">#16A34A</Color>
     <Color x:Key="MeterLedCleanEndColor">#4ADE80</Color>

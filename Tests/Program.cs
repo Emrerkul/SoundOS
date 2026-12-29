@@ -18,6 +18,7 @@ void Check(bool ok, string name)
     Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {name}");
     if (!ok) failures++;
 }
+DeviceMemoryTest.Run(Check);
 float[] Map(Type type, string method, float[] frame, int channels)
 {
     var adapter = type.GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static)!;

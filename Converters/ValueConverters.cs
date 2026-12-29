@@ -130,3 +130,12 @@ public sealed class MuteToGeometryConverter : IValueConverter
         throw new NotSupportedException();
     }
 }
+
+public sealed class LanAddressesConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => (value as string ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}

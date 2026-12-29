@@ -130,6 +130,17 @@ public sealed class OutputDeviceViewModel : ObservableObject
 
     public ObservableCollection<EqBandViewModel> EqBands { get; }
 
+    public string WindowsName => _deviceInfo.FriendlyName;
+    private bool _isFavorite;
+    public bool IsFavorite => _isFavorite;
+
+    internal void ApplyPreference(DevicePreference preference)
+    {
+        _deviceInfo.SetAlias(preference.Alias);
+        Name = _deviceInfo.PreferredName;
+        SetProperty(ref _isFavorite, preference.Favorite, nameof(IsFavorite));
+    }
+
     public string Name
     {
         get => _name;
@@ -415,7 +426,7 @@ public sealed class OutputDeviceViewModel : ObservableObject
     public void UpdateMetadata(AudioDeviceInfo info)
     {
         _deviceInfo = info;
-        Name = info.FriendlyName;
+        Name = info.PreferredName;
         FormatSummary = info.FormatSummary;
         DeviceType = info.DeviceType;
     }

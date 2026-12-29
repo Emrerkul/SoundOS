@@ -49,6 +49,7 @@ public sealed class AppSettings
     public bool HotkeysEnabled { get; set; } = true;
     public string? SelectedSourceDeviceId { get; set; }
     public Dictionary<string, SavedDeviceProfile> DeviceStates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, DevicePreference> DevicePreferences { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<RoutingPreset> Presets { get; set; } = new();
     public int NoiseSuppressionLevel { get; set; } = (int)Audio.NoiseSuppressionLevel.Medium;
     public string? LastLanHostIp { get; set; }
