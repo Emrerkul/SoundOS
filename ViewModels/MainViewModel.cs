@@ -472,7 +472,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string AppVersionText => "SoundOS v1.2.0";
+    public string AppVersionText => "SoundOS v1.2.1-preview.1";
 
     public bool IsLicenseExpanded
     {

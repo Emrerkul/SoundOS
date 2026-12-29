@@ -198,7 +198,7 @@ public sealed class OutputStreamPipeline : IDisposable
     private static ISampleProvider BuildChannelAdapter(ISampleProvider source, int targetChannels)
         => new ChannelMix(source, targetChannels);
 
-    private static WasapiOut CreateAndInitWasapiOut(
+    internal static WasapiOut CreateAndInitWasapiOut(
         MMDevice device,
         ISampleProvider provider,
         int primaryLatencyMs,

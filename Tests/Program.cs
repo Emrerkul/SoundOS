@@ -8,6 +8,11 @@ using MultiAudioRouter.Services;
 using NAudio.Wave;
 
 int failures = 0;
+if (args.Contains("--lan-output"))
+{
+    await LanRecoveryTest.RunAsync(Check);
+    return failures;
+}
 void Check(bool ok, string name)
 {
     Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {name}");
@@ -195,6 +200,28 @@ await receiver.ReadExactlyAsync(recent,ct);
 Check(recent.SequenceEqual(new byte[]{4,5,6,7,8,9,10,11}),"slow LAN receiver keeps newest eight blocks in order");
 bounded.Dispose();
 await draining;
+Check(LanDeviceConnectService.FormatAddresses(new[] {
+    ("192.168.56.1",false), ("10.0.0.3",true), ("10.0.0.3",true)
+}) == "10.0.0.3, 192.168.56.1","active gateway first, no duplicates");
+Check(LanDeviceConnectService.FormatAddresses(new[] {("192.168.56.1",false)})=="192.168.56.1",
+    "direct LAN without a gateway");
+Check(LanDeviceConnectService.FormatAddresses(Array.Empty<(string,bool)>())=="—","no misleading loopback address");
+Check(LanSession.RetryDelay(0)==TimeSpan.FromSeconds(1) && LanSession.RetryDelay(5)==null,
+    "bounded LAN recovery");
+using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+await server.WriteAsync(new byte[8],ct);
+await LanSession.ReadBlockAsync(receiver,recent,idle,500);
+Check(recent.All(x=>x==0),"silent PCM counts as progress");
+await server.WriteAsync(new byte[1],ct);
+try
+{
+    await LanSession.ReadBlockAsync(receiver,recent,idle,300);
+    Check(false,"incomplete PCM block timeout");
+}
+catch(OperationCanceledException)
+{
+    Check(idle.IsCancellationRequested && !ct.IsCancellationRequested,"stalled TLS stream times out independently");
+}
 return failures;
 
 class Signal(float[] frame):ISampleProvider

@@ -19,6 +19,17 @@ internal sealed class LanSession : IDisposable
             FullMode = BoundedChannelFullMode.DropOldest
         }, block => ArrayPool<byte>.Shared.Return(block.Data, clearArray: true));
 
+    internal static TimeSpan? RetryDelay(int attempt) =>
+        attempt is >= 0 and < 5 ? TimeSpan.FromSeconds(1 << attempt) : null;
+
+    // Reuse one timer per stream. Silence is valid PCM, a partial block is not progress.
+    internal static ValueTask ReadBlockAsync(Stream stream, Memory<byte> block,
+        CancellationTokenSource idle, int timeoutMs = 5000)
+    {
+        idle.CancelAfter(timeoutMs);
+        return stream.ReadExactlyAsync(block, idle.Token);
+    }
+
     public static X509Certificate2 CreateIdentity()
     {
         using var key = RSA.Create(2048);

@@ -1,4 +1,6 @@
 using System.Net.Security;
+using System.Security.Authentication;
+using MultiAudioRouter.Models;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Collections.Concurrent;
@@ -26,6 +28,10 @@ namespace MultiAudioRouter.Audio;
 public sealed class LanDeviceConnectService : IDisposable
 {
     public const int ControlPort = 47820;
+    private readonly int _receiverPort;
+
+    public LanDeviceConnectService() : this(ControlPort) { }
+    internal LanDeviceConnectService(int receiverPort) => _receiverPort = receiverPort;
     private readonly SemaphoreSlim _connections = new(16);
     private X509Certificate2? _identity;
     public string HostCode { get; private set; } = string.Empty;
@@ -64,6 +70,8 @@ public sealed class LanDeviceConnectService : IDisposable
     public event Action<bool, string>? ClientStateChanged;
 
     public bool IsHosting => _isHosting;
+    private volatile bool _reconnecting;
+    public bool IsReconnecting => _reconnecting;
     public bool IsReceiving => _isReceiving;
     public string HostPin => _hostPin;
     public int ConnectedClientCount => _connectedClients.Count;
@@ -73,7 +81,7 @@ public sealed class LanDeviceConnectService : IDisposable
 
     public static string GetLocalLanAddresses()
     {
-        var addresses = new List<string>();
+        var addresses = new List<(string, bool)>();
         try
         {
             foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
@@ -85,7 +93,10 @@ public sealed class LanDeviceConnectService : IDisposable
                     continue;
                 }
 
-                foreach (UnicastIPAddressInformation ip in ni.GetIPProperties().UnicastAddresses)
+                var properties = ni.GetIPProperties();
+                bool routed = properties.GatewayAddresses.Any(g =>
+                    g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any));
+                foreach (UnicastIPAddressInformation ip in properties.UnicastAddresses)
                 {
                     if (ip.Address.AddressFamily == AddressFamily.InterNetwork &&
                         !IPAddress.IsLoopback(ip.Address))
@@ -93,7 +104,7 @@ public sealed class LanDeviceConnectService : IDisposable
                         string s = ip.Address.ToString();
                         if (!s.StartsWith("169.254.", StringComparison.Ordinal))
                         {
-                            addresses.Add(s);
+                            addresses.Add((s, routed));
                         }
                     }
                 }
@@ -103,7 +114,13 @@ public sealed class LanDeviceConnectService : IDisposable
         {
         }
 
-        return addresses.Count > 0 ? string.Join(", ", addresses) : "127.0.0.1";
+        return FormatAddresses(addresses);
+    }
+
+    internal static string FormatAddresses(IEnumerable<(string Address, bool Routed)> addresses)
+    {
+        var ordered = addresses.OrderByDescending(a => a.Routed).Select(a => a.Address).Distinct();
+        return string.Join(", ", ordered.DefaultIfEmpty("—"));
     }
 
     public string RegeneratePin()
@@ -207,103 +224,170 @@ public sealed class LanDeviceConnectService : IDisposable
             return (false, LocalizationService.Instance["lan.enterIpPin"]);
         }
 
-        return await Task.Run(async () =>
+        var first = new TaskCompletionSource<(bool, string)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var owner = new CancellationTokenSource();
+        lock (_clientLock)
         {
-            TcpClient? tcp = null;
-            SslStream? tls = null;
+            if (_disposed || _clientCts != null)
+            {
+                owner.Dispose();
+                return (false, "Connection cancelled.");
+            }
+            _clientCts = owner;
+            _clientVolume = Math.Clamp(volume, 0f, 2f);
+            _clientPan = Math.Clamp(pan, -1f, 1f);
+            _clientMono = isMono;
+        }
+        _ = Task.Run(RunSessionAsync);
+        return await first.Task.ConfigureAwait(false);
+
+        async Task RunSessionAsync()
+        {
+            using var lifetime = owner;
+            var ct = owner.Token;
+            int attempt = 0;
+            bool paired = false;
+            var loc = LocalizationService.Instance;
+            string disconnected = loc["lan.disconnectedStatus"];
+            string status = disconnected;
             try
             {
-                tcp = new TcpClient { NoDelay = true };
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                await tcp.ConnectAsync(trimmedIp, ControlPort, timeout.Token).ConfigureAwait(false);
-                tls = new SslStream(tcp.GetStream());
-                var (sampleRate, channels) = await LanSession.ConnectAsync(tls, hostCode, trimmedPin, timeout.Token)
-                    .ConfigureAwait(false);
-
-                lock (_clientLock)
+                while (!ct.IsCancellationRequested)
                 {
-                    if (_disposed)
+                    long started = 0;
+                    bool retryable = true;
+                    try
                     {
-                        return (false, "Service disposed.");
+                        using var tcp = new TcpClient { NoDelay = true };
+                        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                        await tcp.ConnectAsync(trimmedIp, _receiverPort, timeout.Token).ConfigureAwait(false);
+                        using var tls = new SslStream(tcp.GetStream());
+                        var (rate, channels) = await LanSession.ConnectAsync(tls, hostCode, trimmedPin, timeout.Token)
+                            .ConfigureAwait(false);
+                        // Confirm the stream is flowing before announcing a recovered connection.
+                        byte[] block = new byte[288 * channels * sizeof(short)];
+                        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+                        await tls.ReadExactlyAsync(block, timeout.Token).ConfigureAwait(false);
+                        timeout.CancelAfter(Timeout.Infinite);
+                        AdaptiveJitterBufferProvider jitter;
+                        lock (_clientLock)
+                        {
+                            ct.ThrowIfCancellationRequested();
+                            retryable = false;
+                            jitter = OpenReceiverLocked(outputDeviceId, rate, channels);
+                            jitter.AddBytes(block, 0, block.Length);
+                            Interlocked.Increment(ref _receivedPackets);
+                            _connection = tcp;
+                            _reconnecting = false;
+                            _isReceiving = true;
+                            paired = true;
+                            retryable = true;
+                            started = Environment.TickCount64;
+                            string msg = loc.Format("lan.connectedStatus", trimmedIp, $"{rate / 1000.0:0.#}");
+                            ClientStateChanged?.Invoke(true, msg);
+                            first.TrySetResult((true, msg));
+                        }
+                        await ClientReceiveLoopAsync(tls, jitter, block, ct).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        if (ct.IsCancellationRequested) break;
+                        status = loc.Format("lan.connectFailed", ex.Message);
+                        if (!paired || !retryable || ex is AuthenticationException ||
+                            ex is not (IOException or SocketException or OperationCanceledException)) break;
                     }
 
-                    using var enumerator = new MMDeviceEnumerator();
-                    _clientOutputDevice = string.IsNullOrWhiteSpace(outputDeviceId)
-                        ? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia)
-                        : enumerator.GetDevice(outputDeviceId);
-
-                    if (_clientOutputDevice.State != DeviceState.Active)
+                    if (started != 0 && Environment.TickCount64 - started >= 15000) attempt = 0;
+                    var delay = LanSession.RetryDelay(attempt++);
+                    if (delay == null) break;
+                    lock (_clientLock)
                     {
-                        throw new InvalidOperationException("Selected local playback device is not active.");
+                        if (_clientCts != owner) return;
+                        ClosePlaybackLocked();
+                        _reconnecting = true;
+                        ClientStateChanged?.Invoke(false, $"{disconnected} · {loc["lan.connecting"]} ({attempt}/5)");
                     }
-
-                    var incomingFormat = new WaveFormat(sampleRate, 16, channels);
-                    _clientJitter = new AdaptiveJitterBufferProvider(
-                        incomingFormat,
-                        targetFillMs: 45,
-                        preBufferMs: 35,
-                        maxFillMs: 180,
-                        capacityMs: 400,
-                        deadbandMs: 10);
-
-                    WaveFormat targetFormat = _clientOutputDevice.AudioClient.MixFormat;
-                    ISampleProvider chain = _clientJitter;
-                    if (chain.WaveFormat.Channels != targetFormat.Channels)
-                    {
-                        chain = chain.WaveFormat.Channels == 1 && targetFormat.Channels == 2
-                            ? new MonoToStereoSampleProvider(chain)
-                            : BuildChannelMapper(chain, targetFormat.Channels);
-                    }
-
-                    if (chain.WaveFormat.SampleRate != targetFormat.SampleRate)
-                    {
-                        chain = new WdlResamplingSampleProvider(chain, targetFormat.SampleRate);
-                    }
-
-                    _clientVolume = Math.Clamp(volume, 0f, 2f);
-                    _clientPan = Math.Clamp(pan, -1f, 1f);
-                    _clientMono = isMono;
-                    _clientGain = new GainSampleProvider(chain)
-                    {
-                        Volume = _clientVolume,
-                        Pan = _clientPan,
-                        IsMono = _clientMono
-                    };
-
-                    _clientWasapiOut = new WasapiOut(_clientOutputDevice, AudioClientShareMode.Shared, useEventSync: false, latency: 60);
-                    _clientWasapiOut.Init(_clientGain);
-                    _clientWasapiOut.Play();
-
-                    _connection = tcp;
-                    _clientCts = new CancellationTokenSource();
-                    Interlocked.Exchange(ref _receivedPackets, 0);
-                    _isReceiving = true;
-                    var receiver = tls;
-                    var connection = tcp;
-                    var token = _clientCts.Token;
-                    var jitter = _clientJitter;
-                    tcp = null;
-                    tls = null;
-                    _ = Task.Run(() => ClientReceiveLoopAsync(connection, receiver, jitter, channels, token));
+                    await Task.Delay(delay.Value, ct).ConfigureAwait(false);
                 }
-
-                string msg = LocalizationService.Instance.Format("lan.connectedStatus", trimmedIp, $"{sampleRate / 1000.0:0.#}");
-                ClientStateChanged?.Invoke(true, msg);
-                return (true, msg);
             }
-            catch (Exception ex)
-            {
-                lock (_clientLock) { CleanupClientLocked(); }
-                string msg = LocalizationService.Instance.Format("lan.connectFailed", ex.Message);
-                ClientStateChanged?.Invoke(false, msg);
-                return (false, msg);
-            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
             finally
             {
-                tls?.Dispose();
-                try { tcp?.Dispose(); } catch { }
+                lock (_clientLock)
+                {
+                    if (_clientCts == owner)
+                    {
+                        _clientCts = null;
+                        _reconnecting = false;
+                        ClosePlaybackLocked();
+                        ClientStateChanged?.Invoke(false, status);
+                    }
+                }
+                first.TrySetResult((false, status));
             }
-        });
+        }
+    }
+
+    private AdaptiveJitterBufferProvider OpenReceiverLocked(string outputDeviceId, int sampleRate, int channels)
+    {
+        using var enumerator = new MMDeviceEnumerator();
+        _clientOutputDevice = string.IsNullOrWhiteSpace(outputDeviceId)
+            ? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia)
+            : enumerator.GetDevice(outputDeviceId);
+
+        if (_clientOutputDevice.State != DeviceState.Active)
+        {
+            throw new InvalidOperationException("Selected local playback device is not active.");
+        }
+
+        var incomingFormat = new WaveFormat(sampleRate, 16, channels);
+        _clientJitter = new AdaptiveJitterBufferProvider(
+            incomingFormat,
+            targetFillMs: 45,
+            preBufferMs: 35,
+            maxFillMs: 180,
+            capacityMs: 400,
+            deadbandMs: 10);
+
+        WaveFormat targetFormat = _clientOutputDevice.AudioClient.MixFormat;
+        ISampleProvider chain = _clientJitter;
+        if (chain.WaveFormat.Channels != targetFormat.Channels)
+        {
+            chain = chain.WaveFormat.Channels == 1 && targetFormat.Channels == 2
+                ? new MonoToStereoSampleProvider(chain)
+                : BuildChannelMapper(chain, targetFormat.Channels);
+        }
+
+        if (chain.WaveFormat.SampleRate != targetFormat.SampleRate)
+        {
+            chain = new WdlResamplingSampleProvider(chain, targetFormat.SampleRate);
+        }
+
+        _clientGain = new GainSampleProvider(chain)
+        {
+            Volume = _clientVolume,
+            Pan = _clientPan,
+            IsMono = _clientMono
+        };
+
+        bool bluetooth = AudioRouterEngine.DetectDeviceType(_clientOutputDevice,
+            _clientOutputDevice.FriendlyName) == AudioDeviceType.Bluetooth;
+        if (bluetooth)
+        {
+            _clientWasapiOut = new WasapiOut(_clientOutputDevice, AudioClientShareMode.Shared,
+                useEventSync: false, latency: 60);
+            _clientWasapiOut.Init(_clientGain);
+        }
+        else
+        {
+            // Reduce the requested render buffer while retaining the original compatibility path.
+            _clientWasapiOut = OutputStreamPipeline.CreateAndInitWasapiOut(
+                _clientOutputDevice, _clientGain, primaryLatencyMs: 30, fallbackLatencyMs: 60);
+        }
+        _clientWasapiOut.Play();
+        Interlocked.Exchange(ref _receivedPackets, 0);
+        return _clientJitter;
     }
 
     public void StopClient()
@@ -311,7 +395,7 @@ public sealed class LanDeviceConnectService : IDisposable
         bool wasReceiving;
         lock (_clientLock)
         {
-            wasReceiving = _isReceiving;
+            wasReceiving = _isReceiving || _reconnecting;
             CleanupClientLocked();
         }
         if (wasReceiving)
@@ -478,31 +562,16 @@ public sealed class LanDeviceConnectService : IDisposable
         });
     }
 
-    private async Task ClientReceiveLoopAsync(TcpClient client, SslStream stream,
-        AdaptiveJitterBufferProvider jitter, int channels, CancellationToken ct)
+    private async Task ClientReceiveLoopAsync(SslStream stream, AdaptiveJitterBufferProvider jitter,
+        byte[] block, CancellationToken ct)
     {
-        // TLS/TCP delivers ordered bytes. Always read whole PCM frames across arbitrary TLS record boundaries.
-        byte[] block = new byte[288 * channels * sizeof(short)];
-        try
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        while (true)
         {
-            while (!ct.IsCancellationRequested)
-            {
-                await stream.ReadExactlyAsync(block, ct).ConfigureAwait(false);
-                jitter.AddBytes(block, 0, block.Length);
-                Interlocked.Increment(ref _receivedPackets);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException) { }
-        finally
-        {
-            stream.Dispose();
-            bool notify;
-            lock (_clientLock)
-            {
-                notify = ReferenceEquals(_connection, client);
-                if (notify) CleanupClientLocked();
-            }
-            if (notify) ClientStateChanged?.Invoke(false, LocalizationService.Instance["lan.disconnectedStatus"]);
+            await LanSession.ReadBlockAsync(stream, block, idle).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            jitter.AddBytes(block, 0, block.Length);
+            Interlocked.Increment(ref _receivedPackets);
         }
     }
 
@@ -541,11 +610,15 @@ public sealed class LanDeviceConnectService : IDisposable
 
     private void CleanupClientLocked()
     {
-        _isReceiving = false;
-        try { _clientCts?.Cancel(); } catch { }
-        try { _clientCts?.Dispose(); } catch { }
+        _clientCts?.Cancel();
         _clientCts = null;
+        _reconnecting = false;
+        ClosePlaybackLocked();
+    }
 
+    private void ClosePlaybackLocked()
+    {
+        _isReceiving = false;
         try { _connection?.Dispose(); } catch { }
         _connection = null;
 

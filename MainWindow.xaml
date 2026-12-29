@@ -2091,7 +2091,7 @@
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.localIpLabel]}"
                                                    FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
                                         <Border Background="{DynamicResource BgRecessedBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,4,0,10">
-                                            <TextBlock FlowDirection="LeftToRight" Text="{Binding LocalIpText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock FlowDirection="LeftToRight" Text="{Binding LocalIpText}" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                                         </Border>
 
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.pinLabel]}"
@@ -2112,7 +2112,7 @@
                                         </Grid>
 
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.tlsCode]}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
-                                        <TextBox Style="{StaticResource StudioTextBoxStyle}" FlowDirection="LeftToRight" IsReadOnly="True" Text="{Binding HostCode, Mode=OneWay}" FontSize="11" Height="32" Margin="0,3,0,10" />
+                                        <TextBox Style="{StaticResource StudioTextBoxStyle}" FlowDirection="LeftToRight" IsReadOnly="True" Text="{Binding HostCode, Mode=OneWay}" FontFamily="Consolas" FontSize="13" Padding="6,1" MinHeight="36" TextWrapping="Wrap" Margin="0,3,0,10" />
                                         <Button Style="{StaticResource SecondaryActionButtonStyle}"
                                                 Command="{Binding ToggleHostCommand}"
                                                 Content="{Binding HostButtonText}"
@@ -2142,17 +2142,17 @@
                                                 <ColumnDefinition Width="1*" />
                                             </Grid.ColumnDefinitions>
                                             <Grid Grid.Column="0">
-                                                <TextBox Style="{StaticResource StudioTextBoxStyle}" Text="{Binding RemoteHostIp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="32" />
+                                                <TextBox Style="{StaticResource StudioTextBoxStyle}" Text="{Binding RemoteHostIp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Padding="6,1" MinHeight="34" />
                                                 <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.hostIpPlaceholder]}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="{Binding RemoteHostIp, Converter={StaticResource StringEmptyToVisibility}}" />
                                             </Grid>
                                             <Grid Grid.Column="2">
-                                                <TextBox Style="{StaticResource StudioTextBoxStyle}" Text="{Binding RemotePin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="32" />
+                                                <TextBox Style="{StaticResource StudioTextBoxStyle}" Text="{Binding RemotePin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Padding="6,1" MinHeight="34" />
                                                 <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.pinPlaceholder]}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="{Binding RemotePin, Converter={StaticResource StringEmptyToVisibility}}" />
                                             </Grid>
                                         </Grid>
 
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.tlsCode]}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
-                                        <TextBox Style="{StaticResource StudioTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding RemoteCode, UpdateSourceTrigger=PropertyChanged}" FontSize="11" Height="32" Margin="0,3,0,10" />
+                                        <TextBox Style="{StaticResource StudioTextBoxStyle}" FlowDirection="LeftToRight" Text="{Binding RemoteCode, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" FontSize="13" Padding="6,1" MinHeight="36" TextWrapping="Wrap" Margin="0,3,0,10" />
                                         <TextBlock Text="{Binding Source={x:Static loc:LocalizationService.Instance}, Path=[lan.targetOutput]}"
                                                    FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
                                         <ComboBox Style="{StaticResource StudioComboBoxStyle}"

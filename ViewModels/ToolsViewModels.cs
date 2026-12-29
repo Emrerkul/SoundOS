@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Net.NetworkInformation;
 using System.Windows.Input;
 using System.Windows.Threading;
 using MultiAudioRouter.Audio;
@@ -352,6 +353,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
         SetPanRightCommand = new RelayCommand(() => ClientPan = 1.0);
 
         _service.HostStateChanged += OnHostStateChanged;
+        NetworkChange.NetworkAddressChanged += OnAddressChanged;
         _service.ClientStateChanged += OnClientStateChanged;
     }
 
@@ -502,7 +504,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string ClientButtonText => IsReceiving
+    public string ClientButtonText => IsReceiving || _service.IsReconnecting
         ? LocalizationService.Instance["lan.disconnect"]
         : LocalizationService.Instance["lan.connect"];
 
@@ -543,7 +545,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
             ?? OutputDevices.FirstOrDefault(d => d.IsDefault)
             ?? OutputDevices.FirstOrDefault();
 
-        LocalIpText = LanDeviceConnectService.GetLocalLanAddresses();
+        RefreshAddresses();
     }
 
     public void RefreshLocalizedProperties()
@@ -551,7 +553,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HostButtonText));
         OnPropertyChanged(nameof(ClientButtonText));
         if (!IsHosting) HostStatusText = LocalizationService.Instance["lan.hostIdle"];
-        if (!IsReceiving && !HasClientError) ClientStatusText = LocalizationService.Instance["lan.clientIdle"];
+        if (!IsReceiving && !_service.IsReconnecting && !HasClientError) ClientStatusText = LocalizationService.Instance["lan.clientIdle"];
     }
 
     public void UpdateMeters()
@@ -567,6 +569,23 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
         ReceiverMetricsText = $"{_service.ReceiverBufferedMs:0} ms · {_service.ReceivedPackets} blocks";
     }
 
+    private void OnAddressChanged(object? sender, EventArgs e)
+    {
+        if (_disposed || _dispatcher.HasShutdownStarted) return;
+        _ = _dispatcher.BeginInvoke(() =>
+        {
+            if (!_disposed) RefreshAddresses();
+        });
+    }
+
+    private void RefreshAddresses()
+    {
+        LocalIpText = LanDeviceConnectService.GetLocalLanAddresses();
+        if (IsHosting && _service.ConnectedClientCount == 0)
+            HostStatusText = LocalizationService.Instance.Format("lan.hostingStatus",
+                LocalIpText, LanDeviceConnectService.ControlPort, HostPin);
+    }
+
     private void ToggleHost()
     {
         if (_disposed) return;
@@ -577,6 +596,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
             return;
         }
 
+        RefreshAddresses();
         string? srcId = _engine.SourceDeviceId ?? _engine.TryGetDefaultPlaybackDeviceId();
         _ = Task.Run(() => _service.StartHost(srcId, out _));
     }
@@ -585,7 +605,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
 
-        if (IsReceiving)
+        if (IsReceiving || _service.IsReconnecting)
         {
             await Task.Run(() => _service.StopClient()).ConfigureAwait(false);
             return;
@@ -611,7 +631,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
                 await _dispatcher.InvokeAsync(() =>
                 {
                     HasClientError = !ok;
-                    ClientStatusText = msg;
+                    if (!ok || _service.IsReceiving) ClientStatusText = msg;
                 });
             }
         }
@@ -633,6 +653,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
             IsHosting = hosting;
             OnPropertyChanged(nameof(HostCode));
             HostStatusText = msg;
+            RefreshAddresses();
         });
     }
 
@@ -643,6 +664,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
         {
             if (_disposed) return;
             IsReceiving = receiving;
+            OnPropertyChanged(nameof(ClientButtonText));
             ClientStatusText = msg;
             if (!receiving)
             {
@@ -656,6 +678,7 @@ public sealed class LanMixerViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        NetworkChange.NetworkAddressChanged -= OnAddressChanged;
         _service.HostStateChanged -= OnHostStateChanged;
         _service.ClientStateChanged -= OnClientStateChanged;
     }
