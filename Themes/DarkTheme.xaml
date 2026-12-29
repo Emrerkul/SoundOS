@@ -5,88 +5,108 @@
                     mc:Ignorable="po">
 
     <!-- =========================================================================
-         SoundOS — Obsidian / Studio Cobalt / Velvety Violet Dark Theme
+         SoundOS v1.3 — Graphite Dark Theme (Hybrid 65% Fluent / 35% Pro Console)
+         Calm graphite surfaces, single Studio Blue accent, WCAG AA >= 4.5:1 text.
          Zero GPU shaders, zero Blur/DropShadow effects, all brushes frozen.
          ========================================================================= -->
 
-    <!-- Core Obsidian-Black & Dark Indigo Surfaces (Eye-Friendly Low-Glare) -->
-    <Color x:Key="BgWindowColor">#090A10</Color>
-    <Color x:Key="BgSidebarColor">#0C0E17</Color>
-    <Color x:Key="BgSurfaceColor">#131624</Color>
-    <Color x:Key="BgSurfaceHoverColor">#171B2C</Color>
-    <Color x:Key="BgElevatedColor">#1B2034</Color>
-    <Color x:Key="BgHoverColor">#232942</Color>
-    <Color x:Key="BgPressedColor">#111421</Color>
-    <Color x:Key="BgRecessedColor">#090B12</Color>
-    <Color x:Key="BgReadoutColor">#07090F</Color>
-    <Color x:Key="BrandLogoSurfaceColor">#131626</Color>
-    <Color x:Key="StatusActiveSurfaceColor">#0C1D1B</Color>
-    <Color x:Key="NavHoverColor">#141829</Color>
-    <Color x:Key="NavSelectedBgColor">#181D33</Color>
-    <Color x:Key="NavSelectedBorderColor">#2D375E</Color>
-    <Color x:Key="SelectedModuleHoverSurfaceColor">#1B223D</Color>
-    <Color x:Key="ThemeSwitchActiveBgColor">#1B2034</Color>
-    <Color x:Key="ThemeSwitchActiveBorderColor">#343D60</Color>
+    <!-- Core Graphite Surfaces -->
+    <Color x:Key="BgWindowColor">#14161A</Color>
+    <Color x:Key="BgSidebarColor">#181B20</Color>
+    <Color x:Key="BgSurfaceColor">#1E2228</Color>
+    <Color x:Key="BgSurfaceHoverColor">#22272F</Color>
+    <Color x:Key="BgElevatedColor">#252A33</Color>
+    <Color x:Key="BgHoverColor">#2D333E</Color>
+    <Color x:Key="BgPressedColor">#1A1E24</Color>
+    <Color x:Key="BgRecessedColor">#14171C</Color>
+    <Color x:Key="BgReadoutColor">#111317</Color>
+    <Color x:Key="BrandLogoSurfaceColor">#1E2228</Color>
+    <Color x:Key="StatusActiveSurfaceColor">#13261B</Color>
+    <Color x:Key="NavHoverColor">#20242B</Color>
+    <Color x:Key="NavSelectedBgColor">#232832</Color>
+    <Color x:Key="NavSelectedBorderColor">#323946</Color>
+    <Color x:Key="SelectedModuleHoverSurfaceColor">#222731</Color>
+    <Color x:Key="ThemeSwitchActiveBgColor">#2C333F</Color>
+    <Color x:Key="ThemeSwitchActiveBorderColor">#3E4756</Color>
 
-    <!-- Hairlines & Soft Typography -->
-    <Color x:Key="BorderSubtleColor">#21263D</Color>
-    <Color x:Key="BorderHoverColor">#343D60</Color>
-    <Color x:Key="DividerColor">#191D30</Color>
-    <Color x:Key="ReadoutBorderColor">#1F253E</Color>
-    <Color x:Key="TextPrimaryColor">#EEF2FF</Color>
-    <Color x:Key="TextSecondaryColor">#95A1C0</Color>
-    <Color x:Key="TextMutedColor">#5E6A8A</Color>
-    <Color x:Key="VolumeReadoutTextColor">#C7DCFF</Color>
-    <Color x:Key="DelayReadoutTextColor">#DDD6FE</Color>
+    <!-- Hairlines & Accessible Typography (WCAG AA >= 4.5:1) -->
+    <Color x:Key="BorderSubtleColor">#2B313B</Color>
+    <Color x:Key="BorderHoverColor">#3E4756</Color>
+    <Color x:Key="DividerColor">#252A32</Color>
+    <Color x:Key="ReadoutBorderColor">#2E3540</Color>
+    <Color x:Key="TextPrimaryColor">#F1F3F6</Color>
+    <Color x:Key="TextSecondaryColor">#B5BCC8</Color>
+    <Color x:Key="TextMutedColor">#919AA8</Color>
+    <Color x:Key="VolumeReadoutTextColor">#E8EDF5</Color>
+    <Color x:Key="DelayReadoutTextColor">#C9D3E3</Color>
 
-    <!-- Studio Cobalt Blue (Volume / Gain / Primary Bus) -->
-    <Color x:Key="AccentBlueColor">#3B82F6</Color>
-    <Color x:Key="AccentSkyColor">#38BDF8</Color>
-    <Color x:Key="AccentBlueHoverColor">#60A5FA</Color>
-    <Color x:Key="AccentBluePressedColor">#2563EB</Color>
-    <Color x:Key="AccentBlueSubtleColor">#121D36</Color>
-    <Color x:Key="AccentBlueBorderColor">#2A5294</Color>
+    <!-- Single Primary Accent: Studio Blue -->
+    <Color x:Key="AccentBlueColor">#2F74F5</Color>
+    <Color x:Key="AccentSkyColor">#79B0FF</Color>
+    <Color x:Key="AccentBlueHoverColor">#4285F8</Color>
+    <Color x:Key="AccentBluePressedColor">#1F5CD1</Color>
+    <Color x:Key="AccentBlueSubtleColor">#172338</Color>
+    <Color x:Key="AccentBlueBorderColor">#2E5392</Color>
 
-    <!-- Velvety Studio Purple (Delay / Sync / Brand Accent) -->
-    <Color x:Key="AccentPurpleColor">#8B5CF6</Color>
-    <Color x:Key="AccentPurpleLightColor">#A78BFA</Color>
-    <Color x:Key="AccentPurpleSubtleColor">#1D1636</Color>
-    <Color x:Key="AccentPurpleBorderColor">#4E368A</Color>
+    <!-- Secondary Accent Slots Mapped Calmly to Studio Blue / Cool Slate (No Purple Competition) -->
+    <Color x:Key="AccentPurpleColor">#2F74F5</Color>
+    <Color x:Key="AccentPurpleLightColor">#79B0FF</Color>
+    <Color x:Key="AccentPurpleSubtleColor">#172338</Color>
+    <Color x:Key="AccentPurpleBorderColor">#2E5392</Color>
 
-    <!-- Status LEDs (Signal Green, Studio Crimson, Sun & Warning Amber) -->
-    <Color x:Key="AccentGreenColor">#10B981</Color>
-    <Color x:Key="AccentGreenSubtleColor">#0D2420</Color>
-    <Color x:Key="AccentGreenBorderColor">#1B5C4B</Color>
+    <!-- Semantic Status Colors (Success, Error/Mute/Stop, Warning) -->
+    <Color x:Key="AccentGreenColor">#22C55E</Color>
+    <Color x:Key="AccentGreenSubtleColor">#13261B</Color>
+    <Color x:Key="AccentGreenBorderColor">#23543A</Color>
 
-    <Color x:Key="AccentRedColor">#F43F5E</Color>
-    <Color x:Key="AccentRedHoverColor">#FB7185</Color>
-    <Color x:Key="AccentRedPressedColor">#BE123C</Color>
-    <Color x:Key="AccentRedSubtleColor">#29121C</Color>
-    <Color x:Key="AccentRedBorderColor">#6E233A</Color>
+    <Color x:Key="AccentRedColor">#FB7185</Color>
+    <Color x:Key="AccentRedHoverColor">#E11D48</Color>
+    <Color x:Key="AccentRedPressedColor">#9F1239</Color>
+    <Color x:Key="AccentRedSubtleColor">#2B161C</Color>
+    <Color x:Key="AccentRedBorderColor">#6F283B</Color>
 
     <Color x:Key="AccentSunColor">#FBBF24</Color>
-    <Color x:Key="WarningSurfaceColor">#292114</Color>
-    <Color x:Key="WarningBorderColor">#7A5618</Color>
+    <Color x:Key="WarningSurfaceColor">#2A2112</Color>
+    <Color x:Key="WarningBorderColor">#6B4D15</Color>
     <Color x:Key="WarningIconColor">#F59E0B</Color>
-    <Color x:Key="WarningTextColor">#FDE68A</Color>
+    <Color x:Key="WarningTextColor">#FCD34D</Color>
 
-    <!-- Hardware Fader & ScrollBar Accents -->
-    <Color x:Key="VolumeScaleNotchColor">#252C47</Color>
-    <Color x:Key="VolumeScaleCenterNotchColor">#323B5E</Color>
-    <Color x:Key="VolumeSlotBorderColor">#1C2238</Color>
-    <Color x:Key="VolumeCapBorderColor">#4D5980</Color>
+    <!-- Calibrated Fader Scale & ScrollBar Accents -->
+    <Color x:Key="VolumeScaleNotchColor">#3B4350</Color>
+    <Color x:Key="VolumeScaleCenterNotchColor">#79B0FF</Color>
+    <Color x:Key="VolumeSlotBorderColor">#222730</Color>
+    <Color x:Key="VolumeCapBorderColor">#4B5566</Color>
     <Color x:Key="VolumeCenterDragColor">#FFFFFF</Color>
 
-    <Color x:Key="DelayScaleNotchColor">#29244A</Color>
-    <Color x:Key="DelayScaleCenterNotchColor">#3B326B</Color>
-    <Color x:Key="DelaySlotBorderColor">#211D3B</Color>
-    <Color x:Key="DelayCapBorderColor">#594C87</Color>
+    <Color x:Key="DelayScaleNotchColor">#3B4350</Color>
+    <Color x:Key="DelayScaleCenterNotchColor">#8FA0B8</Color>
+    <Color x:Key="DelaySlotBorderColor">#222730</Color>
+    <Color x:Key="DelayCapBorderColor">#4B5566</Color>
     <Color x:Key="DelayCenterDragColor">#FFFFFF</Color>
 
-    <Color x:Key="ScrollThumbColor">#2A3152</Color>
-    <Color x:Key="ScrollThumbHoverColor">#4E5B94</Color>
+    <Color x:Key="ScrollThumbColor">#343C49</Color>
+    <Color x:Key="ScrollThumbHoverColor">#525D70</Color>
 
-    <!-- Frozen SolidColorBrushes -->
+    <!-- Hybrid v1.3 Specific Colors -->
+    <Color x:Key="MeterSegmentOffColor">#282E38</Color>
+    <Color x:Key="CardPrimaryBgColor">#182233</Color>
+    <Color x:Key="CardPassiveBgColor">#1A1D23</Color>
+    <Color x:Key="MeterLedStartColor">#2F74F5</Color>
+    <Color x:Key="MeterLedEndColor">#38BDF8</Color>
+    <Color x:Key="MeterLedCleanStartColor">#16A34A</Color>
+    <Color x:Key="MeterLedCleanEndColor">#4ADE80</Color>
+    <Color x:Key="ToggleTrackOffColor">#323946</Color>
+    <Color x:Key="ToggleKnobOffColor">#D4DAE4</Color>
+    <Color x:Key="ActionStopFillColor">#C81E3E</Color>
+    <Color x:Key="ActionStopHoverColor">#DF264A</Color>
+    <Color x:Key="FaderCapTopColor">#F1F4F8</Color>
+    <Color x:Key="FaderCapBottomColor">#C9D0DC</Color>
+    <Color x:Key="PinSurfaceColor">#131B2A</Color>
+    <Color x:Key="PinBorderColor">#2E5392</Color>
+    <Color x:Key="PinTextColor">#93C5FD</Color>
+    <Color x:Key="SuccessTextColor">#4ADE80</Color>
+
+    <!-- Frozen SolidColorBrushes (All Existing Keys Preserved) -->
     <SolidColorBrush x:Key="BgWindowBrush" Color="{StaticResource BgWindowColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="BgSidebarBrush" Color="{StaticResource BgSidebarColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="BgSurfaceBrush" Color="{StaticResource BgSurfaceColor}" po:Freeze="True" />
@@ -158,157 +178,71 @@
     <SolidColorBrush x:Key="ScrollThumbBrush" Color="{StaticResource ScrollThumbColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="{StaticResource ScrollThumbHoverColor}" po:Freeze="True" />
 
-    <!-- =========================================================================
-         Frozen Studio Gradients (Ambient Depth, Hardware Bevels, Blue-Violet Accents)
-         ========================================================================= -->
+    <!-- Hybrid v1.3 Surface & Semantic Brushes -->
+    <SolidColorBrush x:Key="StudioWorkspaceBackdrop" Color="{StaticResource BgWindowColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="SidebarBackdropBrush" Color="{StaticResource BgSidebarColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="BrandAccentHorizontalBrush" Color="{StaticResource AccentBlueColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="BrandAccentVerticalBrush" Color="{StaticResource AccentBlueColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="TransportDeckSurfaceBrush" Color="{StaticResource BgSurfaceColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="ModuleSurfaceBrush" Color="{StaticResource CardPassiveBgColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="ModuleSurfaceHoverBrush" Color="{StaticResource BgSurfaceColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="ModuleBorderBrush" Color="{StaticResource DividerColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="ModuleBorderHoverBrush" Color="{StaticResource BorderHoverColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="SelectedModuleSurfaceBrush" Color="{StaticResource BgSurfaceColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="SelectedModuleBorderBrush" Color="{StaticResource BorderSubtleColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="PrimaryBusSurfaceBrush" Color="{StaticResource CardPrimaryBgColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="PrimaryBusBorderBrush" Color="{StaticResource AccentBlueBorderColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="MasterActionBrush" Color="{StaticResource AccentBlueColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="MasterActionHoverBrush" Color="{StaticResource AccentBlueHoverColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="MasterStopBrush" Color="{StaticResource ActionStopFillColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="MasterStopHoverBrush" Color="{StaticResource ActionStopHoverColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="VolumeFaderFillBrush" Color="{StaticResource AccentBlueColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="DelayFaderFillBrush" Color="{StaticResource TextSecondaryColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="ToggleTrackOffBrush" Color="{StaticResource ToggleTrackOffColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="ToggleKnobOffBrush" Color="{StaticResource ToggleKnobOffColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="PinSurfaceBrush" Color="{StaticResource PinSurfaceColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="PinBorderBrush" Color="{StaticResource PinBorderColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="PinTextBrush" Color="{StaticResource PinTextColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="SuccessTextBrush" Color="{StaticResource SuccessTextColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterSegmentOffBrush" Color="{StaticResource MeterSegmentOffColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterGapOnSurfaceBrush" Color="{StaticResource BgSurfaceColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterGapOnPassiveBrush" Color="{StaticResource CardPassiveBgColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterGapOnPrimaryBrush" Color="{StaticResource CardPrimaryBgColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="MeterGapOnRecessedBrush" Color="{StaticResource BgRecessedColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="CardActiveLeftAccentBrush" Color="{StaticResource AccentBlueColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="CardPrimaryLeftAccentBrush" Color="{StaticResource MeterLedEndColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="FaderUnityTickBrush" Color="{StaticResource AccentSkyColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="FaderCapIndexBrush" Color="{StaticResource AccentBlueColor}" po:Freeze="True" />
 
-    <!-- Calm Midnight Studio Canvas with Ultra-Subtle Top-Right Violet-Blue Wash -->
-    <RadialGradientBrush x:Key="StudioWorkspaceBackdrop"
-                         Center="0.72,0.0"
-                         GradientOrigin="0.72,0.0"
-                         RadiusX="0.85"
-                         RadiusY="0.62"
-                         po:Freeze="True">
-        <GradientStop Color="#16142C" Offset="0" />
-        <GradientStop Color="#0D0F1B" Offset="0.48" />
-        <GradientStop Color="#090A10" Offset="1" />
-    </RadialGradientBrush>
-
-    <!-- Sidebar Matte Gradient -->
-    <LinearGradientBrush x:Key="SidebarBackdropBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#0D0F1A" Offset="0" />
-        <GradientStop Color="#0A0B12" Offset="1" />
-    </LinearGradientBrush>
-
-    <!-- Signature SoundOS Blue -> Purple Accent Line & Active Indicators -->
-    <LinearGradientBrush x:Key="BrandAccentHorizontalBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
-        <GradientStop Color="#38BDF8" Offset="0" />
-        <GradientStop Color="#4F7DFF" Offset="0.45" />
-        <GradientStop Color="#8B5CF6" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="BrandAccentVerticalBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#38BDF8" Offset="0" />
-        <GradientStop Color="#8B5CF6" Offset="1" />
-    </LinearGradientBrush>
-
-    <!-- Transport Deck Surface -->
-    <LinearGradientBrush x:Key="TransportDeckSurfaceBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#171A2B" Offset="0" />
-        <GradientStop Color="#111422" Offset="1" />
-    </LinearGradientBrush>
-
-    <!-- Channel Module Surface & Specular Hardware Borders -->
-    <LinearGradientBrush x:Key="ModuleSurfaceBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#151828" Offset="0" />
-        <GradientStop Color="#111420" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="ModuleSurfaceHoverBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#191D30" Offset="0" />
-        <GradientStop Color="#141827" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="ModuleBorderBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#2E3554" Offset="0" />
-        <GradientStop Color="#1E2338" Offset="0.35" />
-        <GradientStop Color="#181C2E" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="ModuleBorderHoverBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#45507D" Offset="0" />
-        <GradientStop Color="#2A314E" Offset="0.4" />
-        <GradientStop Color="#222840" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="SelectedModuleSurfaceBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#171E36" Offset="0" />
-        <GradientStop Color="#131629" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="SelectedModuleBorderBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#4C8CF7" Offset="0" />
-        <GradientStop Color="#7C4DFF" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="PrimaryBusSurfaceBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#131C33" Offset="0" />
-        <GradientStop Color="#14162B" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="PrimaryBusBorderBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
-        <GradientStop Color="#3670C9" Offset="0" />
-        <GradientStop Color="#514099" Offset="1" />
-    </LinearGradientBrush>
-
-    <!-- Master Transport Action CTA -->
-    <LinearGradientBrush x:Key="MasterActionBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#2563EB" Offset="0" />
-        <GradientStop Color="#5B5BF6" Offset="0.52" />
-        <GradientStop Color="#8B5CF6" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="MasterActionHoverBrush" StartPoint="0,0" EndPoint="1,1" po:Freeze="True">
-        <GradientStop Color="#3B82F6" Offset="0" />
-        <GradientStop Color="#6E6EF8" Offset="0.52" />
-        <GradientStop Color="#9D74F8" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="MasterStopBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#E11D48" Offset="0" />
-        <GradientStop Color="#BE123C" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="MasterStopHoverBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#F43F5E" Offset="0" />
-        <GradientStop Color="#D11A46" Offset="1" />
-    </LinearGradientBrush>
-
-    <!-- Dual-Color Studio Fader Rails (Blue = Gain/Volume, Purple = Latency/Delay) -->
-    <LinearGradientBrush x:Key="VolumeFaderFillBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
-        <GradientStop Color="#2563EB" Offset="0" />
-        <GradientStop Color="#38BDF8" Offset="1" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="DelayFaderFillBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
-        <GradientStop Color="#6D28D9" Offset="0" />
-        <GradientStop Color="#A78BFA" Offset="1" />
-    </LinearGradientBrush>
-
-    <!-- Brushed Hardware Fader Cap Gradient -->
+    <!-- Subtle Brushed Fader Cap (Single Crisp Metallic Gradient) -->
     <LinearGradientBrush x:Key="FaderCapBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#3B4466" Offset="0" />
-        <GradientStop Color="#252B44" Offset="0.48" />
-        <GradientStop Color="#1B2033" Offset="1" />
+        <GradientStop Color="{StaticResource FaderCapTopColor}" Offset="0" />
+        <GradientStop Color="{StaticResource FaderCapBottomColor}" Offset="1" />
     </LinearGradientBrush>
-
     <LinearGradientBrush x:Key="FaderCapHoverBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#49547D" Offset="0" />
-        <GradientStop Color="#2D3554" Offset="0.5" />
-        <GradientStop Color="#21273F" Offset="1" />
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#DCE2EC" Offset="1" />
     </LinearGradientBrush>
 
-    <!-- =========================================================================
-         Liquid-Glass Studio Window Caption Capsule & Fluid Buttons (Dark Mode)
-         (Zero idle CPU; 160ms CubicEase ColorAnimation only on hover/leave)
-         ========================================================================= -->
-    <LinearGradientBrush x:Key="LiquidCapsuleBorderBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#38FFFFFF" Offset="0" />
-        <GradientStop Color="#16FFFFFF" Offset="0.4" />
-        <GradientStop Color="#0CFFFFFF" Offset="1" />
+    <!-- Lightweight 24-Segment LED Fill Brushes (No Timers / No Shaders) -->
+    <LinearGradientBrush x:Key="MeterLedFillBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
+        <GradientStop Color="{StaticResource MeterLedStartColor}" Offset="0" />
+        <GradientStop Color="{StaticResource MeterLedEndColor}" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MeterLedCleanFillBrush" StartPoint="0,0" EndPoint="1,0" po:Freeze="True">
+        <GradientStop Color="{StaticResource MeterLedCleanStartColor}" Offset="0" />
+        <GradientStop Color="{StaticResource MeterLedCleanEndColor}" Offset="1" />
     </LinearGradientBrush>
 
-    <LinearGradientBrush x:Key="LiquidCapsuleBgBrush" StartPoint="0,0" EndPoint="0,1" po:Freeze="True">
-        <GradientStop Color="#80161B2E" Offset="0" />
-        <GradientStop Color="#660E111E" Offset="1" />
-    </LinearGradientBrush>
+    <!-- Flat Modern Window Caption Resources (Keys Preserved for Compatibility) -->
+    <SolidColorBrush x:Key="LiquidCapsuleBorderBrush" Color="Transparent" po:Freeze="True" />
+    <SolidColorBrush x:Key="LiquidCapsuleBgBrush" Color="Transparent" po:Freeze="True" />
 
-    <!-- Liquid Minimize Button (Soft Studio Sky-Blue Glow on Hover) -->
     <Style x:Key="LiquidMinimizeButtonStyle" TargetType="Button">
-        <Setter Property="Width" Value="34" />
-        <Setter Property="Height" Value="24" />
+        <Setter Property="Width" Value="42" />
+        <Setter Property="Height" Value="34" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Cursor" Value="Hand" />
@@ -316,103 +250,23 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd"
-                            CornerRadius="6"
-                            BorderThickness="1">
-                        <Border.Background>
-                            <SolidColorBrush Color="#0038BDF8" />
-                        </Border.Background>
-                        <Border.BorderBrush>
-                            <SolidColorBrush Color="#007DD3FC" />
-                        </Border.BorderBrush>
-                        <Grid>
-                            <Border x:Name="SpecularTop"
-                                    Height="1"
-                                    Margin="6,0"
-                                    VerticalAlignment="Top"
-                                    CornerRadius="0.5"
-                                    Background="#66BAE6FD"
-                                    Opacity="0" />
-                            <Border x:Name="PressOverlay"
-                                    CornerRadius="5"
-                                    Background="#2B000000"
-                                    Opacity="0" />
-                            <Path x:Name="Glyph"
-                                  Data="M0,0 H10"
-                                  StrokeThickness="1.35"
-                                  StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round"
-                                  Width="10"
-                                  Height="2"
-                                  VerticalAlignment="Center"
-                                  HorizontalAlignment="Center">
-                                <Path.Stroke>
-                                    <SolidColorBrush Color="#95A1C0" />
-                                </Path.Stroke>
-                            </Path>
-                        </Grid>
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                        <Path x:Name="Glyph"
+                              Data="M0,0 H10"
+                              Stroke="{TemplateBinding Foreground}"
+                              StrokeThickness="1.2"
+                              Width="10"
+                              Height="1"
+                              VerticalAlignment="Center"
+                              HorizontalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                        To="#3838BDF8"
-                                                        Duration="0:0:0.16">
-                                            <ColorAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </ColorAnimation.EasingFunction>
-                                        </ColorAnimation>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
-                                                        To="#557DD3FC"
-                                                        Duration="0:0:0.16">
-                                            <ColorAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </ColorAnimation.EasingFunction>
-                                        </ColorAnimation>
-                                        <ColorAnimation Storyboard.TargetName="Glyph"
-                                                        Storyboard.TargetProperty="(Shape.Stroke).(SolidColorBrush.Color)"
-                                                        To="#E0F2FE"
-                                                        Duration="0:0:0.15" />
-                                        <DoubleAnimation Storyboard.TargetName="SpecularTop"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="1"
-                                                         Duration="0:0:0.16" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                        To="#0038BDF8"
-                                                        Duration="0:0:0.20">
-                                            <ColorAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </ColorAnimation.EasingFunction>
-                                        </ColorAnimation>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
-                                                        To="#007DD3FC"
-                                                        Duration="0:0:0.20" />
-                                        <ColorAnimation Storyboard.TargetName="Glyph"
-                                                        Storyboard.TargetProperty="(Shape.Stroke).(SolidColorBrush.Color)"
-                                                        To="#95A1C0"
-                                                        Duration="0:0:0.20" />
-                                        <DoubleAnimation Storyboard.TargetName="SpecularTop"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0"
-                                                         Duration="0:0:0.20" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.ExitActions>
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="PressOverlay" Property="Opacity" Value="1" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgPressedBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -420,13 +274,11 @@
         </Setter>
     </Style>
 
-    <!-- Liquid Maximize / Restore Button (Soft Velvety Studio Violet Glow on Hover) -->
     <Style x:Key="LiquidMaximizeButtonStyle" TargetType="Button">
-        <Setter Property="Width" Value="34" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="Margin" Value="2,0,0,0" />
+        <Setter Property="Width" Value="42" />
+        <Setter Property="Height" Value="34" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Cursor" Value="Hand" />
@@ -434,84 +286,16 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd"
-                            CornerRadius="6"
-                            BorderThickness="1">
-                        <Border.Background>
-                            <SolidColorBrush Color="#008B5CF6" />
-                        </Border.Background>
-                        <Border.BorderBrush>
-                            <SolidColorBrush Color="#00C4B5FD" />
-                        </Border.BorderBrush>
-                        <Grid>
-                            <Border x:Name="SpecularTop"
-                                    Height="1"
-                                    Margin="6,0"
-                                    VerticalAlignment="Top"
-                                    CornerRadius="0.5"
-                                    Background="#66DDD6FE"
-                                    Opacity="0" />
-                            <Border x:Name="PressOverlay"
-                                    CornerRadius="5"
-                                    Background="#2B000000"
-                                    Opacity="0" />
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="#F3E8FF" />
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                        To="#3C8B5CF6"
-                                                        Duration="0:0:0.16">
-                                            <ColorAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </ColorAnimation.EasingFunction>
-                                        </ColorAnimation>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
-                                                        To="#5CC4B5FD"
-                                                        Duration="0:0:0.16">
-                                            <ColorAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </ColorAnimation.EasingFunction>
-                                        </ColorAnimation>
-                                        <DoubleAnimation Storyboard.TargetName="SpecularTop"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="1"
-                                                         Duration="0:0:0.16" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                        To="#008B5CF6"
-                                                        Duration="0:0:0.20">
-                                            <ColorAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </ColorAnimation.EasingFunction>
-                                        </ColorAnimation>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
-                                                        To="#00C4B5FD"
-                                                        Duration="0:0:0.20" />
-                                        <DoubleAnimation Storyboard.TargetName="SpecularTop"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0"
-                                                         Duration="0:0:0.20" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.ExitActions>
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="PressOverlay" Property="Opacity" Value="1" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgPressedBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -519,13 +303,11 @@
         </Setter>
     </Style>
 
-    <!-- Liquid Close Button (Refined Fluid Rose-Crimson Glass on Hover) -->
     <Style x:Key="LiquidCloseButtonStyle" TargetType="Button">
-        <Setter Property="Width" Value="34" />
-        <Setter Property="Height" Value="24" />
-        <Setter Property="Margin" Value="2,0,0,0" />
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="34" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Cursor" Value="Hand" />
@@ -533,104 +315,25 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd"
-                            CornerRadius="6"
-                            BorderThickness="1">
-                        <Border.Background>
-                            <SolidColorBrush Color="#00E11D48" />
-                        </Border.Background>
-                        <Border.BorderBrush>
-                            <SolidColorBrush Color="#00FDA4AF" />
-                        </Border.BorderBrush>
-                        <Grid>
-                            <Border x:Name="SpecularTop"
-                                    Height="1"
-                                    Margin="6,0"
-                                    VerticalAlignment="Top"
-                                    CornerRadius="0.5"
-                                    Background="#77FFE4E6"
-                                    Opacity="0" />
-                            <Border x:Name="PressOverlay"
-                                    CornerRadius="5"
-                                    Background="#33000000"
-                                    Opacity="0" />
-                            <Path x:Name="Glyph"
-                                  Data="M1,1 L9,9 M9,1 L1,9"
-                                  StrokeThickness="1.35"
-                                  StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round"
-                                  Width="10"
-                                  Height="10"
-                                  Stretch="None"
-                                  VerticalAlignment="Center"
-                                  HorizontalAlignment="Center">
-                                <Path.Stroke>
-                                    <SolidColorBrush Color="#95A1C0" />
-                                </Path.Stroke>
-                            </Path>
-                        </Grid>
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                        <Path x:Name="Glyph"
+                              Data="M1,1 L9,9 M9,1 L1,9"
+                              Stroke="{TemplateBinding Foreground}"
+                              StrokeThickness="1.2"
+                              Width="10"
+                              Height="10"
+                              Stretch="None"
+                              VerticalAlignment="Center"
+                              HorizontalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                        To="#CFE11D48"
-                                                        Duration="0:0:0.15">
-                                            <ColorAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </ColorAnimation.EasingFunction>
-                                        </ColorAnimation>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
-                                                        To="#77FDA4AF"
-                                                        Duration="0:0:0.15">
-                                            <ColorAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </ColorAnimation.EasingFunction>
-                                        </ColorAnimation>
-                                        <ColorAnimation Storyboard.TargetName="Glyph"
-                                                        Storyboard.TargetProperty="(Shape.Stroke).(SolidColorBrush.Color)"
-                                                        To="#FFFFFF"
-                                                        Duration="0:0:0.14" />
-                                        <DoubleAnimation Storyboard.TargetName="SpecularTop"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="1"
-                                                         Duration="0:0:0.15" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                        To="#00E11D48"
-                                                        Duration="0:0:0.20">
-                                            <ColorAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </ColorAnimation.EasingFunction>
-                                        </ColorAnimation>
-                                        <ColorAnimation Storyboard.TargetName="Bd"
-                                                        Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Color)"
-                                                        To="#00FDA4AF"
-                                                        Duration="0:0:0.20" />
-                                        <ColorAnimation Storyboard.TargetName="Glyph"
-                                                        Storyboard.TargetProperty="(Shape.Stroke).(SolidColorBrush.Color)"
-                                                        To="#95A1C0"
-                                                        Duration="0:0:0.20" />
-                                        <DoubleAnimation Storyboard.TargetName="SpecularTop"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0"
-                                                         Duration="0:0:0.20" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.ExitActions>
+                            <Setter TargetName="Bd" Property="Background" Value="#C81E3E" />
+                            <Setter Property="Foreground" Value="#FFFFFF" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="PressOverlay" Property="Opacity" Value="1" />
+                            <Setter TargetName="Bd" Property="Background" Value="#9F1239" />
+                            <Setter Property="Foreground" Value="#FFFFFF" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

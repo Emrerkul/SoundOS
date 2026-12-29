@@ -2,9 +2,26 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- =========================================================================
-         SoundOS — Shared Theme-Aware Studio Control Styles
-         All color/brush references use DynamicResource for instant live theme switching.
+         SoundOS v1.3 — Hybrid Control Styles (65% Fluent Win11 / 35% Pro Console)
+         All colors use DynamicResource for instant live Light/Dark switching.
+         Zero per-segment timers, zero continuous animations, zero GPU shaders.
          ========================================================================= -->
+
+    <!-- Accessible Keyboard Focus Visual -->
+    <Style x:Key="StudioFocusVisualStyle">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-2"
+                               RadiusX="8"
+                               RadiusY="8"
+                               Stroke="{DynamicResource AccentSkyBrush}"
+                               StrokeThickness="1.5"
+                               StrokeDashArray="2 2" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- Studio ToolTip -->
     <Style TargetType="ToolTip">
@@ -12,15 +29,15 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="9,5" />
-        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
                     <Border Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="7"
+                            CornerRadius="8"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter />
                     </Border>
@@ -30,17 +47,19 @@
     </Style>
 
     <!-- =========================================================================
-         Sidebar Studio Navigation Button
+         Sidebar Navigation Button (Fluent Rounded Pill + Left Active Bar)
          ========================================================================= -->
     <Style x:Key="SidebarNavButtonStyle" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Padding" Value="12,10" />
-        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="Padding" Value="10,6,5,6" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Margin" Value="0,0,0,3" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
@@ -48,16 +67,15 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="Transparent"
                             BorderThickness="1"
-                            CornerRadius="9">
+                            CornerRadius="8">
                         <Grid>
-                            <!-- Active Glowing Left Rail Indicator -->
                             <Border x:Name="ActiveBar"
-                                    Width="3"
+                                    Width="3.5"
                                     Height="18"
-                                    CornerRadius="1.5"
+                                    CornerRadius="2"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Center"
-                                    Margin="3,0,0,0"
+                                    Margin="1,0,0,0"
                                     Background="{DynamicResource BrandAccentVerticalBrush}"
                                     Visibility="Collapsed" />
                             <ContentPresenter Margin="{TemplateBinding Padding}"
@@ -84,248 +102,70 @@
     </Style>
 
     <!-- =========================================================================
-         SoundOS Original Sliding Pill Theme Toggle
-         Custom Daylight Sun-Cloud Horizon <-> Midnight Cobalt-Violet Moon & Stars
-         100% original vector artwork, zero GPU blur/shaders, 220ms CubicEase slide.
+         Clean Sun / Moon Theme Switch (Calm Fluent Capsule)
          ========================================================================= -->
     <Style x:Key="StudioThemeToggleStyle" TargetType="ToggleButton">
-        <Setter Property="Width" Value="70" />
+        <Setter Property="Width" Value="58" />
         <Setter Property="Height" Value="28" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Focusable" Value="False" />
         <Setter Property="FlowDirection" Value="LeftToRight" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Grid Width="70" Height="28">
-                        <!-- Original Light Mode Sky Track (Soft Azure -> Warm Horizon + Minimalist Cloud Silhouette) -->
-                        <Border x:Name="LightTrack"
-                                CornerRadius="14"
-                                BorderThickness="1"
-                                BorderBrush="#8BBCE8"
-                                ClipToBounds="True"
-                                Opacity="1">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#74B9F5" Offset="0" />
-                                    <GradientStop Color="#B5DCFA" Offset="0.58" />
-                                    <GradientStop Color="#FDECC8" Offset="1" />
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Canvas Width="70" Height="28" IsHitTestVisible="False">
-                                <!-- Original subtle drifting cloud puff on right side of daylight track -->
-                                <Path Data="M45,18.5 A3.2,3.2 0 0,1 48,14.5 A4.1,4.1 0 0,1 55.6,13.8 A2.8,2.8 0 0,1 58.2,18.5 Z"
-                                      Fill="#CCFFFFFF" />
-                                <Ellipse Canvas.Left="54" Canvas.Top="7.5" Width="3.2" Height="3.2" Fill="#66FFFFFF" />
-                                <Ellipse Canvas.Left="43" Canvas.Top="9.5" Width="2.2" Height="2.2" Fill="#55FFFFFF" />
-                            </Canvas>
-                        </Border>
+                    <Border x:Name="Track"
+                            Width="58"
+                            Height="28"
+                            CornerRadius="14"
+                            Background="{DynamicResource BgSurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            Padding="2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                        <!-- Original Dark Mode Midnight Cosmos Track (Deep Obsidian -> Cobalt -> Velvety Violet + Starfield) -->
-                        <Border x:Name="DarkTrack"
-                                CornerRadius="14"
-                                BorderThickness="1"
-                                BorderBrush="#5B5CE6"
-                                ClipToBounds="True"
-                                Opacity="0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#080C24" Offset="0" />
-                                    <GradientStop Color="#141C54" Offset="0.52" />
-                                    <GradientStop Color="#2B2170" Offset="1" />
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Canvas Width="70" Height="28" IsHitTestVisible="False">
-                                <!-- Original constellation micro-stars on left side of midnight track -->
-                                <Path Data="M13,7.2 L13.8,9.2 L15.8,10 L13.8,10.8 L13,12.8 L12.2,10.8 L10.2,10 L12.2,9.2 Z"
-                                      Fill="#DDE0F2FE" />
-                                <Ellipse Canvas.Left="20.5" Canvas.Top="16.5" Width="2.4" Height="2.4" Fill="#B8C4B5FD" />
-                                <Ellipse Canvas.Left="8.5" Canvas.Top="17.5" Width="1.8" Height="1.8" Fill="#8893C5FD" />
-                                <Ellipse Canvas.Left="22.5" Canvas.Top="7.5" Width="1.6" Height="1.6" Fill="#99DDD6FE" />
-                            </Canvas>
-                        </Border>
-
-                        <!-- Subtle Hover Specular Rim -->
-                        <Border x:Name="HoverRim"
-                                CornerRadius="14"
-                                BorderThickness="1"
-                                BorderBrush="#80A78BFA"
-                                IsHitTestVisible="False"
-                                Opacity="0" />
-
-                        <!-- Sliding Glass Stadium Thumb (Left = Original Sun, Right = Original Moon) -->
-                        <Grid x:Name="ThumbHost"
-                              Width="38"
-                              Height="22"
-                              HorizontalAlignment="Left"
-                              VerticalAlignment="Center"
-                              Margin="3,0,0,0">
-                            <Grid.RenderTransform>
-                                <TranslateTransform x:Name="ThumbSlide" X="0" />
-                            </Grid.RenderTransform>
-
-                            <!-- Original Light Thumb Cap (Warm Solar Pearl Glass + Radiant Golden Sun Artwork) -->
-                            <Border x:Name="LightThumb"
+                            <!-- Active Pill Backing -->
+                            <Border x:Name="ActiveThumb"
+                                    Grid.Column="0"
                                     CornerRadius="11"
-                                    BorderThickness="1"
-                                    BorderBrush="#D99B26"
-                                    Opacity="1">
-                                <Border CornerRadius="10" BorderThickness="1.2">
-                                    <Border.BorderBrush>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#FAFFFFFF" Offset="0" />
-                                            <GradientStop Color="#88FDE68A" Offset="1" />
-                                        </LinearGradientBrush>
-                                    </Border.BorderBrush>
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                            <GradientStop Color="#FFFDF5" Offset="0" />
-                                            <GradientStop Color="#FEF3C7" Offset="0.55" />
-                                            <GradientStop Color="#FDE08D" Offset="1" />
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                    <!-- Original Radiant Solar Emblem (Warm Amber Core + Halo Ring + 8 Sculpted Rays) -->
-                                    <Viewbox Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Canvas Width="24" Height="24">
-                                            <Ellipse Canvas.Left="6.2" Canvas.Top="6.2" Width="11.6" Height="11.6" Fill="#38F59E0B" />
-                                            <Ellipse Canvas.Left="7.8" Canvas.Top="7.8" Width="8.4" Height="8.4">
-                                                <Ellipse.Fill>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                        <GradientStop Color="#FBBF24" Offset="0" />
-                                                        <GradientStop Color="#EA580C" Offset="1" />
-                                                    </LinearGradientBrush>
-                                                </Ellipse.Fill>
-                                            </Ellipse>
-                                            <!-- Inner specular glint -->
-                                            <Ellipse Canvas.Left="9.3" Canvas.Top="9.0" Width="2.6" Height="1.8" Fill="#AAFFFBEB" />
-                                            <!-- Cardinal long rays + diagonal short diamond rays -->
-                                            <Path Data="M12,2.1 L12,5.1 M12,18.9 L12,21.9 M2.1,12 L5.1,12 M18.9,12 L21.9,12"
-                                                  Stroke="#D97706"
-                                                  StrokeThickness="2.0"
-                                                  StrokeStartLineCap="Round"
-                                                  StrokeEndLineCap="Round" />
-                                            <Path Data="M5.2,5.2 L7.1,7.1 M18.8,5.2 L16.9,7.1 M5.2,18.8 L7.1,16.9 M18.8,18.8 L16.9,16.9"
-                                                  Stroke="#F59E0B"
-                                                  StrokeThickness="1.75"
-                                                  StrokeStartLineCap="Round"
-                                                  StrokeEndLineCap="Round" />
-                                        </Canvas>
-                                    </Viewbox>
-                                </Border>
-                            </Border>
+                                    Background="{DynamicResource ThemeSwitchActiveBgBrush}"
+                                    BorderBrush="{DynamicResource ThemeSwitchActiveBorderBrush}"
+                                    BorderThickness="1" />
 
-                            <!-- Original Dark Thumb Cap (Obsidian-Cobalt-Violet Glass + Sculpted Lunar Crescent & Sparkle) -->
-                            <Border x:Name="DarkThumb"
-                                    CornerRadius="11"
-                                    BorderThickness="1"
-                                    BorderBrush="#4F46E5"
-                                    Opacity="0">
-                                <Border CornerRadius="10" BorderThickness="1.2">
-                                    <Border.BorderBrush>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                            <GradientStop Color="#C7E6FF" Offset="0" />
-                                            <GradientStop Color="#60A5FA" Offset="0.45" />
-                                            <GradientStop Color="#A78BFA" Offset="1" />
-                                        </LinearGradientBrush>
-                                    </Border.BorderBrush>
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                            <GradientStop Color="#0D1645" Offset="0" />
-                                            <GradientStop Color="#1E2B7A" Offset="0.52" />
-                                            <GradientStop Color="#3B2791" Offset="1" />
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                    <!-- Original SoundOS Lunar Crescent + Orbital Glint + Twin Diamond Sparkles -->
-                                    <Viewbox Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Canvas Width="24" Height="24">
-                                            <!-- Soft lunar aura -->
-                                            <Ellipse Canvas.Left="4.5" Canvas.Top="4.5" Width="15" Height="15" Fill="#2638BDF8" />
-                                            <!-- Sculpted Crescent Moon -->
-                                            <Path Data="M13.2,3.4 A8.6,8.6 0 1,0 20.1,15.9 A6.9,6.9 0 0,1 13.2,3.4 Z">
-                                                <Path.Fill>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                        <GradientStop Color="#F8FAFC" Offset="0" />
-                                                        <GradientStop Color="#BAE6FD" Offset="0.6" />
-                                                        <GradientStop Color="#C4B5FD" Offset="1" />
-                                                    </LinearGradientBrush>
-                                                </Path.Fill>
-                                            </Path>
-                                            <!-- Primary 4-point diamond star -->
-                                            <Path Data="M17.2,5.0 L18.1,7.3 L20.4,8.2 L18.1,9.1 L17.2,11.4 L16.3,9.1 L14.0,8.2 L16.3,7.3 Z"
-                                                  Fill="#F0F9FF" />
-                                            <!-- Secondary tiny sparkle dot -->
-                                            <Ellipse Canvas.Left="13.5" Canvas.Top="11.2" Width="2.1" Height="2.1" Fill="#DDD6FE" />
-                                        </Canvas>
-                                    </Viewbox>
-                                </Border>
-                            </Border>
+                            <!-- Sun Glyph (Light) -->
+                            <Path x:Name="SunIcon"
+                                  Grid.Column="0"
+                                  Data="M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,2A1,1 0 0,1 13,3V5A1,1 0 0,1 12,6A1,1 0 0,1 11,5V3A1,1 0 0,1 12,2M12,18A1,1 0 0,1 13,19V21A1,1 0 0,1 12,22A1,1 0 0,1 11,21V19A1,1 0 0,1 12,18M4.22,5.64L5.64,4.22L7.05,5.64L5.64,7.05L4.22,5.64M16.95,18.36L18.36,16.95L19.78,18.36L18.36,19.78L16.95,18.36M2,12A1,1 0 0,1 3,11H5A1,1 0 0,1 6,12A1,1 0 0,1 5,13H3A1,1 0 0,1 2,12M18,12A1,1 0 0,1 19,11H21A1,1 0 0,1 22,12A1,1 0 0,1 21,13H19A1,1 0 0,1 18,12M4.22,18.36L5.64,16.95L7.05,18.36L5.64,19.78L4.22,18.36M16.95,5.64L18.36,4.22L19.78,5.64L18.36,7.05L16.95,5.64Z"
+                                  Fill="{DynamicResource AccentSunBrush}"
+                                  Width="13"
+                                  Height="13"
+                                  Stretch="Uniform"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center" />
+
+                            <!-- Moon Glyph (Dark) -->
+                            <Path x:Name="MoonIcon"
+                                  Grid.Column="1"
+                                  Data="M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95Z"
+                                  Fill="{DynamicResource TextMutedBrush}"
+                                  Width="13"
+                                  Height="13"
+                                  Stretch="Uniform"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center" />
                         </Grid>
-                    </Grid>
+                    </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="HoverRim" Property="Opacity" Value="1" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="ThumbSlide"
-                                                         Storyboard.TargetProperty="X"
-                                                         To="26"
-                                                         Duration="0:0:0.22">
-                                            <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
-                                        <DoubleAnimation Storyboard.TargetName="DarkTrack"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="1"
-                                                         Duration="0:0:0.20" />
-                                        <DoubleAnimation Storyboard.TargetName="LightTrack"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0"
-                                                         Duration="0:0:0.20" />
-                                        <DoubleAnimation Storyboard.TargetName="DarkThumb"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="1"
-                                                         Duration="0:0:0.18" />
-                                        <DoubleAnimation Storyboard.TargetName="LightThumb"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0"
-                                                         Duration="0:0:0.18" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="ThumbSlide"
-                                                         Storyboard.TargetProperty="X"
-                                                         To="0"
-                                                         Duration="0:0:0.22">
-                                            <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut" />
-                                            </DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
-                                        <DoubleAnimation Storyboard.TargetName="DarkTrack"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0"
-                                                         Duration="0:0:0.20" />
-                                        <DoubleAnimation Storyboard.TargetName="LightTrack"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="1"
-                                                         Duration="0:0:0.20" />
-                                        <DoubleAnimation Storyboard.TargetName="DarkThumb"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0"
-                                                         Duration="0:0:0.18" />
-                                        <DoubleAnimation Storyboard.TargetName="LightThumb"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="1"
-                                                         Duration="0:0:0.18" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.ExitActions>
+                            <Setter TargetName="ActiveThumb" Property="Grid.Column" Value="1" />
+                            <Setter TargetName="SunIcon" Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                            <Setter TargetName="MoonIcon" Property="Fill" Value="{DynamicResource AccentSkyBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -334,42 +174,42 @@
     </Style>
 
     <!-- =========================================================================
-         Hardware Channel Power / Route Enable Toggle (Replaces Plain CheckBox)
+         Modern Rounded Output Enable Toggle Switch (Alternatif A)
          ========================================================================= -->
     <Style x:Key="StudioChannelToggleStyle" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Border x:Name="Pad"
-                            Width="30"
-                            Height="30"
-                            CornerRadius="8"
-                            Background="{DynamicResource BgRecessedBrush}"
+                    <Border x:Name="Track"
+                            Width="44"
+                            Height="24"
+                            CornerRadius="12"
+                            Background="{DynamicResource ToggleTrackOffBrush}"
                             BorderBrush="{DynamicResource BorderSubtleBrush}"
                             BorderThickness="1">
-                        <Path x:Name="PowerGlyph"
-                              Data="M13,3H11V13H13V3M17.83,5.17L16.41,6.59C17.99,7.86 19,9.81 19,12A7,7 0 0,1 12,19A7,7 0 0,1 5,12C5,9.81 6.01,7.86 7.58,6.58L6.17,5.17C4.23,6.82 3,9.26 3,12A9,9 0 0,0 12,21A9,9 0 0,0 21,12C21,9.26 19.77,6.82 17.83,5.17Z"
-                              Fill="{DynamicResource TextMutedBrush}"
-                              Width="14"
-                              Height="14"
-                              Stretch="Uniform"
-                              HorizontalAlignment="Center"
-                              VerticalAlignment="Center" />
+                        <Ellipse x:Name="Knob"
+                                 Width="18"
+                                 Height="18"
+                                 Fill="{DynamicResource ToggleKnobOffBrush}"
+                                 HorizontalAlignment="Left"
+                                 Margin="2,0,0,0" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Pad" Property="BorderBrush" Value="{DynamicResource AccentPurpleBrush}" />
-                            <Setter TargetName="PowerGlyph" Property="Fill" Value="{DynamicResource TextPrimaryBrush}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Pad" Property="Background" Value="{DynamicResource MasterActionBrush}" />
-                            <Setter TargetName="Pad" Property="BorderBrush" Value="#55FFFFFF" />
-                            <Setter TargetName="PowerGlyph" Property="Fill" Value="#FFFFFF" />
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBlueBrush}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}" />
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                            <Setter TargetName="Knob" Property="Margin" Value="0,0,2,0" />
+                            <Setter TargetName="Knob" Property="Fill" Value="#FFFFFF" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Pad" Property="Opacity" Value="0.3" />
+                            <Setter TargetName="Track" Property="Opacity" Value="0.35" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -379,46 +219,206 @@
     </Style>
 
     <!-- =========================================================================
-         Sculpted Hardware Studio Fader — Volume / Gain (Studio Blue)
+         Lightweight 24-Segment LED Peak Meters (Alternatif B — Zero Timers/Shaders)
+         23 thin divider slits slice both track and PART_Indicator into 24 segments.
          ========================================================================= -->
-    <Style x:Key="StudioVolumeFaderStyle" TargetType="Slider">
+    <Style x:Key="StudioVuMeterStyle" TargetType="ProgressBar">
+        <Setter Property="Height" Value="6" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Maximum" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource MeterSegmentOffBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource MeterLedFillBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border x:Name="PART_Track"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="1.5"
+                                ClipToBounds="True">
+                            <Border x:Name="PART_Indicator"
+                                    HorizontalAlignment="Left"
+                                    Background="{TemplateBinding Foreground}" />
+                        </Border>
+                        <!-- 24-Segment Divider Overlay (Matches BgSurfaceBrush) -->
+                        <UniformGrid Columns="24" IsHitTestVisible="False">
+                            <Border BorderThickness="0,0,1.5,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                            <Border BorderThickness="1.5,0,0,0" BorderBrush="{DynamicResource MeterGapOnSurfaceBrush}" />
+                        </UniformGrid>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="StudioLedMeterPrimaryStyle" TargetType="ProgressBar" BasedOn="{StaticResource StudioVuMeterStyle}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border x:Name="PART_Track"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="1.5"
+                                ClipToBounds="True">
+                            <Border x:Name="PART_Indicator"
+                                    HorizontalAlignment="Left"
+                                    Background="{TemplateBinding Foreground}" />
+                        </Border>
+                        <UniformGrid Columns="24" IsHitTestVisible="False">
+                            <Border BorderThickness="0,0,1.5,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                            <Border BorderThickness="1.5,0,0,0" BorderBrush="{DynamicResource MeterGapOnPrimaryBrush}" />
+                        </UniformGrid>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="StudioLedMeterRecessedStyle" TargetType="ProgressBar" BasedOn="{StaticResource StudioVuMeterStyle}">
+        <Setter Property="Height" Value="8" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border x:Name="PART_Track"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="1.5"
+                                ClipToBounds="True">
+                            <Border x:Name="PART_Indicator"
+                                    HorizontalAlignment="Left"
+                                    Background="{TemplateBinding Foreground}" />
+                        </Border>
+                        <UniformGrid Columns="24" IsHitTestVisible="False">
+                            <Border BorderThickness="0,0,1.5,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="0.75,0,0.75,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                            <Border BorderThickness="1.5,0,0,0" BorderBrush="{DynamicResource MeterGapOnRecessedBrush}" />
+                        </UniformGrid>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- =========================================================================
+         Professional Brushed Audio Faders (Alternatif B — Preserves PART_Track)
+         ========================================================================= -->
+
+    <!-- 0–200% Gain Fader with Prominent 100% Unity Reference Tick -->
+    <Style x:Key="StudioGain200FaderStyle" TargetType="Slider">
         <Setter Property="IsMoveToPointEnabled" Value="True" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Height" Value="26" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
                     <Grid VerticalAlignment="Center">
-                        <!-- Calibrated Studio Scale Notches (Static Zero-Cost Backdrop) -->
-                        <Grid VerticalAlignment="Bottom" Margin="6,0,6,1" Height="3" IsHitTestVisible="False">
+                        <!-- Calibrated Scale Notches (Prominent Center 100% Unity Line) -->
+                        <Grid VerticalAlignment="Bottom" Margin="8,0,8,0" Height="6" IsHitTestVisible="False">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Width="1" Background="{DynamicResource VolumeScaleNotchBrush}" HorizontalAlignment="Left" />
-                            <Border Grid.Column="1" Width="1" Background="{DynamicResource VolumeScaleNotchBrush}" HorizontalAlignment="Left" />
-                            <Border Grid.Column="2" Width="1" Background="{DynamicResource VolumeScaleCenterNotchBrush}" HorizontalAlignment="Left" />
-                            <Border Grid.Column="3" Width="1" Background="{DynamicResource VolumeScaleNotchBrush}" HorizontalAlignment="Left" />
-                            <Border Grid.Column="3" Width="1" Background="{DynamicResource VolumeScaleNotchBrush}" HorizontalAlignment="Right" />
+                            <Border Grid.Column="0" Width="1" Height="4" VerticalAlignment="Bottom" Background="{DynamicResource VolumeScaleNotchBrush}" HorizontalAlignment="Left" />
+                            <Border Grid.Column="1" Width="1" Height="4" VerticalAlignment="Bottom" Background="{DynamicResource VolumeScaleNotchBrush}" HorizontalAlignment="Left" />
+                            <Border Grid.Column="2" Width="2" Height="6" VerticalAlignment="Bottom" Background="{DynamicResource FaderUnityTickBrush}" HorizontalAlignment="Left" Margin="-1,0,0,0" />
+                            <Border Grid.Column="3" Width="1" Height="4" VerticalAlignment="Bottom" Background="{DynamicResource VolumeScaleNotchBrush}" HorizontalAlignment="Left" />
+                            <Border Grid.Column="3" Width="1" Height="4" VerticalAlignment="Bottom" Background="{DynamicResource VolumeScaleNotchBrush}" HorizontalAlignment="Right" />
                         </Grid>
 
-                        <!-- Recessed Hardware Fader Slot -->
+                        <!-- Recessed Fader Slot -->
                         <Border Height="6"
+                                Margin="2,0,2,2"
                                 CornerRadius="3"
                                 Background="{DynamicResource BgReadoutBrush}"
                                 BorderBrush="{DynamicResource VolumeSlotBorderBrush}"
                                 BorderThickness="1" />
 
-                        <Track x:Name="PART_Track">
+                        <!-- Center 100% Unity Hairline Behind Thumb -->
+                        <Border Width="1.5"
+                                Height="16"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Margin="0,0,0,2"
+                                Background="{DynamicResource FaderUnityTickBrush}"
+                                Opacity="0.7"
+                                IsHitTestVisible="False" />
+
+                        <Track x:Name="PART_Track" Margin="0,0,0,2">
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4"
-                                                    Margin="1,0,0,0"
-                                                    CornerRadius="2"
+                                            <Border Height="5"
+                                                    Margin="2,0,0,0"
+                                                    CornerRadius="2.5"
                                                     Background="{DynamicResource VolumeFaderFillBrush}" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
@@ -428,28 +428,27 @@
                                 <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="6" Background="Transparent" />
+                                            <Border Height="12" Background="Transparent" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
                             </Track.IncreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb Width="13" Height="20">
+                                <Thumb Width="16" Height="22">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
                                             <Border x:Name="Cap"
-                                                    Width="13"
-                                                    Height="20"
+                                                    Width="16"
+                                                    Height="22"
                                                     CornerRadius="3.5"
                                                     Background="{DynamicResource FaderCapBrush}"
                                                     BorderBrush="{DynamicResource VolumeCapBorderBrush}"
                                                     BorderThickness="1">
-                                                <!-- Illuminated Center Index Line -->
-                                                <Border x:Name="CenterLine"
-                                                        Width="2"
-                                                        Height="10"
+                                                <Border x:Name="IndexLine"
+                                                        Width="2.5"
+                                                        Height="12"
                                                         CornerRadius="1"
-                                                        Background="{DynamicResource AccentSkyBrush}"
+                                                        Background="{DynamicResource FaderCapIndexBrush}"
                                                         HorizontalAlignment="Center"
                                                         VerticalAlignment="Center" />
                                             </Border>
@@ -457,12 +456,10 @@
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="Cap" Property="Background" Value="{DynamicResource FaderCapHoverBrush}" />
                                                     <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentBlueHoverBrush}" />
-                                                    <Setter TargetName="CenterLine" Property="Height" Value="12" />
                                                 </Trigger>
                                                 <Trigger Property="IsDragging" Value="True">
                                                     <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentSkyBrush}" />
-                                                    <Setter TargetName="CenterLine" Property="Background" Value="{DynamicResource VolumeCenterDragBrush}" />
-                                                    <Setter TargetName="CenterLine" Property="Height" Value="13" />
+                                                    <Setter TargetName="IndexLine" Property="Height" Value="15" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -473,7 +470,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.32" />
+                            <Setter Property="Opacity" Value="0.35" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -482,46 +479,128 @@
         </Setter>
     </Style>
 
-    <!-- =========================================================================
-         Sculpted Hardware Studio Fader — Latency / Delay (Studio Purple)
-         ========================================================================= -->
-    <Style x:Key="StudioDelayFaderStyle" TargetType="Slider">
+    <!-- 0–100% Volume Fader (App Mixer) -->
+    <Style x:Key="StudioVolumeFaderStyle" TargetType="Slider">
         <Setter Property="IsMoveToPointEnabled" Value="True" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Height" Value="26" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
                     <Grid VerticalAlignment="Center">
-                        <!-- Calibrated Studio Scale Notches -->
-                        <Grid VerticalAlignment="Bottom" Margin="6,0,6,1" Height="3" IsHitTestVisible="False">
+                        <Border Height="6"
+                                Margin="2,0"
+                                CornerRadius="3"
+                                Background="{DynamicResource BgReadoutBrush}"
+                                BorderBrush="{DynamicResource VolumeSlotBorderBrush}"
+                                BorderThickness="1" />
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Height="5"
+                                                    Margin="2,0,0,0"
+                                                    CornerRadius="2.5"
+                                                    Background="{DynamicResource VolumeFaderFillBrush}" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Height="12" Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="15" Height="21">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="Cap"
+                                                    Width="15"
+                                                    Height="21"
+                                                    CornerRadius="3.5"
+                                                    Background="{DynamicResource FaderCapBrush}"
+                                                    BorderBrush="{DynamicResource VolumeCapBorderBrush}"
+                                                    BorderThickness="1">
+                                                <Border x:Name="IndexLine"
+                                                        Width="2.5"
+                                                        Height="11"
+                                                        CornerRadius="1"
+                                                        Background="{DynamicResource FaderCapIndexBrush}"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Cap" Property="Background" Value="{DynamicResource FaderCapHoverBrush}" />
+                                                    <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentBlueHoverBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsDragging" Value="True">
+                                                    <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentSkyBrush}" />
+                                                    <Setter TargetName="IndexLine" Property="Height" Value="14" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.35" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 0–1000 ms Delay Fader with Prominent 0 ms Origin Tick -->
+    <Style x:Key="StudioDelayFaderStyle" TargetType="Slider">
+        <Setter Property="IsMoveToPointEnabled" Value="True" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid VerticalAlignment="Center">
+                        <Grid VerticalAlignment="Bottom" Margin="7,0,7,0" Height="5" IsHitTestVisible="False">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Width="1" Background="{DynamicResource DelayScaleNotchBrush}" HorizontalAlignment="Left" />
-                            <Border Grid.Column="1" Width="1" Background="{DynamicResource DelayScaleNotchBrush}" HorizontalAlignment="Left" />
-                            <Border Grid.Column="2" Width="1" Background="{DynamicResource DelayScaleCenterNotchBrush}" HorizontalAlignment="Left" />
-                            <Border Grid.Column="3" Width="1" Background="{DynamicResource DelayScaleNotchBrush}" HorizontalAlignment="Left" />
-                            <Border Grid.Column="3" Width="1" Background="{DynamicResource DelayScaleNotchBrush}" HorizontalAlignment="Right" />
+                            <Border Grid.Column="0" Width="2" Height="5" Background="{DynamicResource DelayScaleCenterNotchBrush}" HorizontalAlignment="Left" />
+                            <Border Grid.Column="1" Width="1" Height="3.5" VerticalAlignment="Bottom" Background="{DynamicResource DelayScaleNotchBrush}" HorizontalAlignment="Left" />
+                            <Border Grid.Column="2" Width="1" Height="3.5" VerticalAlignment="Bottom" Background="{DynamicResource DelayScaleNotchBrush}" HorizontalAlignment="Left" />
+                            <Border Grid.Column="3" Width="1" Height="3.5" VerticalAlignment="Bottom" Background="{DynamicResource DelayScaleNotchBrush}" HorizontalAlignment="Left" />
+                            <Border Grid.Column="3" Width="1" Height="3.5" VerticalAlignment="Bottom" Background="{DynamicResource DelayScaleNotchBrush}" HorizontalAlignment="Right" />
                         </Grid>
 
-                        <!-- Recessed Hardware Fader Slot -->
-                        <Border Height="6"
-                                CornerRadius="3"
+                        <Border Height="5"
+                                Margin="2,0,2,2"
+                                CornerRadius="2.5"
                                 Background="{DynamicResource BgReadoutBrush}"
                                 BorderBrush="{DynamicResource DelaySlotBorderBrush}"
                                 BorderThickness="1" />
 
-                        <Track x:Name="PART_Track">
+                        <Track x:Name="PART_Track" Margin="0,0,0,2">
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
                                             <Border Height="4"
-                                                    Margin="1,0,0,0"
+                                                    Margin="2,0,0,0"
                                                     CornerRadius="2"
                                                     Background="{DynamicResource DelayFaderFillBrush}" />
                                         </ControlTemplate>
@@ -532,41 +611,36 @@
                                 <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="6" Background="Transparent" />
+                                            <Border Height="12" Background="Transparent" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
                             </Track.IncreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb Width="13" Height="20">
+                                <Thumb Width="14" Height="20">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
                                             <Border x:Name="Cap"
-                                                    Width="13"
+                                                    Width="14"
                                                     Height="20"
-                                                    CornerRadius="3.5"
+                                                    CornerRadius="3"
                                                     Background="{DynamicResource FaderCapBrush}"
                                                     BorderBrush="{DynamicResource DelayCapBorderBrush}"
                                                     BorderThickness="1">
-                                                <!-- Illuminated Violet Center Index Line -->
-                                                <Border x:Name="CenterLine"
-                                                        Width="2"
+                                                <Border Width="2"
                                                         Height="10"
                                                         CornerRadius="1"
-                                                        Background="{DynamicResource AccentPurpleLightBrush}"
+                                                        Background="{DynamicResource TextSecondaryBrush}"
                                                         HorizontalAlignment="Center"
                                                         VerticalAlignment="Center" />
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="Cap" Property="Background" Value="{DynamicResource FaderCapHoverBrush}" />
-                                                    <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentPurpleLightBrush}" />
-                                                    <Setter TargetName="CenterLine" Property="Height" Value="12" />
+                                                    <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}" />
                                                 </Trigger>
                                                 <Trigger Property="IsDragging" Value="True">
-                                                    <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentPurpleLightBrush}" />
-                                                    <Setter TargetName="CenterLine" Property="Background" Value="{DynamicResource DelayCenterDragBrush}" />
-                                                    <Setter TargetName="CenterLine" Property="Height" Value="13" />
+                                                    <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentSkyBrush}" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -577,7 +651,102 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.32" />
+                            <Setter Property="Opacity" Value="0.35" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Continuous Pan (-1..+1) Fader with Center C Reference Tick -->
+    <Style x:Key="StudioPanFaderStyle" TargetType="Slider" BasedOn="{StaticResource StudioGain200FaderStyle}" />
+
+    <!-- Vertical 10-Band EQ Fader (-12..+12 dB) with 0 dB Center Line & Horizontal Brushed Cap -->
+    <Style x:Key="StudioEqBandFaderStyle" TargetType="Slider">
+        <Setter Property="Orientation" Value="Vertical" />
+        <Setter Property="IsMoveToPointEnabled" Value="True" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="74" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid HorizontalAlignment="Center">
+                        <!-- Center 0 dB Reference Hairline -->
+                        <Border Height="1"
+                                Width="18"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                Background="{DynamicResource BorderHoverBrush}"
+                                IsHitTestVisible="False" />
+
+                        <!-- Recessed Vertical Slot -->
+                        <Border Width="5"
+                                CornerRadius="2.5"
+                                Margin="0,2"
+                                Background="{DynamicResource BgReadoutBrush}"
+                                BorderBrush="{DynamicResource VolumeSlotBorderBrush}"
+                                BorderThickness="1"
+                                HorizontalAlignment="Center" />
+
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Width="5" Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Width="5" Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="20" Height="11">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="Cap"
+                                                    Width="20"
+                                                    Height="11"
+                                                    CornerRadius="2.5"
+                                                    Background="{DynamicResource FaderCapBrush}"
+                                                    BorderBrush="{DynamicResource VolumeCapBorderBrush}"
+                                                    BorderThickness="1">
+                                                <Border Height="2"
+                                                        Width="12"
+                                                        CornerRadius="1"
+                                                        Background="{DynamicResource FaderCapIndexBrush}"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Cap" Property="Background" Value="{DynamicResource FaderCapHoverBrush}" />
+                                                    <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentBlueHoverBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsDragging" Value="True">
+                                                    <Setter TargetName="Cap" Property="BorderBrush" Value="{DynamicResource AccentSkyBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.38" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -587,18 +756,17 @@
     </Style>
 
     <!-- =========================================================================
-         Buttons & Toggles
+         Buttons & Toggles (Generous Hit Targets, Minimal Borders)
          ========================================================================= -->
-
-    <!-- Studio Icon Button -->
     <Style x:Key="IconButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Width" Value="36" />
-        <Setter Property="Height" Value="36" />
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -619,7 +787,7 @@
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgPressedBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.32" />
+                            <Setter Property="Opacity" Value="0.35" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -627,14 +795,14 @@
         </Setter>
     </Style>
 
-    <!-- Quiet Ghost Button -->
     <Style x:Key="GhostIconButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Width" Value="24" />
-        <Setter Property="Height" Value="24" />
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -662,19 +830,17 @@
         <Setter Property="Background" Value="{DynamicResource MasterActionBrush}" />
         <Setter Property="Foreground" Value="#FFFFFF" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="Padding" Value="20,0" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="BorderBrush" Value="#40FFFFFF" />
-        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Bd"
                             Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="8"
+                            CornerRadius="9"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
@@ -686,7 +852,7 @@
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBluePressedBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.38" />
+                            <Setter Property="Opacity" Value="0.4" />
                         </Trigger>
                         <DataTrigger Binding="{Binding IsRouting}" Value="True">
                             <Setter Property="Background" Value="{DynamicResource MasterStopBrush}" />
@@ -717,11 +883,12 @@
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Padding" Value="13,0" />
-        <Setter Property="Height" Value="36" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Height" Value="38" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -750,11 +917,52 @@
         </Setter>
     </Style>
 
-    <!-- Studio Toggle Switch (Minimize to Tray) -->
+    <!-- Compact Top-Bar Drawer ToggleButton (View-Only, Zero ViewModel Changes) -->
+    <Style x:Key="StudioToolToggleButtonStyle" TargetType="ToggleButton">
+        <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBlueSubtleBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBlueBorderBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AccentSkyBrush}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Studio Toggle Switch (Alternatif A) -->
     <Style x:Key="ToggleSwitchCheckBoxStyle" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -763,19 +971,20 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <ContentPresenter Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Grid.Column="0" Text="{TemplateBinding Content}" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" Margin="0,0,10,0" />
                         <Border x:Name="Track"
                                 Grid.Column="1"
-                                Width="34"
-                                Height="19"
-                                CornerRadius="9.5"
-                                Background="{DynamicResource BgRecessedBrush}"
-                                BorderBrush="{DynamicResource BorderHoverBrush}"
+                                Width="38"
+                                Height="20"
+                                CornerRadius="10"
+                                Background="{DynamicResource ToggleTrackOffBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1">
                             <Ellipse x:Name="Knob"
-                                     Width="13"
-                                     Height="13"
-                                     Fill="{DynamicResource TextMutedBrush}"
+                                     Width="14"
+                                     Height="14"
+                                     Fill="{DynamicResource ToggleKnobOffBrush}"
                                      HorizontalAlignment="Left"
                                      Margin="2,0,0,0" />
                         </Border>
@@ -783,14 +992,17 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentPurpleBrush}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource MasterActionBrush}" />
-                            <Setter TargetName="Track" Property="BorderBrush" Value="#44FFFFFF" />
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBlueBrush}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}" />
                             <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
                             <Setter TargetName="Knob" Property="Margin" Value="0,0,2,0" />
                             <Setter TargetName="Knob" Property="Fill" Value="#FFFFFF" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -799,12 +1011,13 @@
     </Style>
 
     <!-- =========================================================================
-         Studio ComboBox
+         Studio ComboBox (Modern Fluent, Generous 40px Height)
          ========================================================================= -->
     <Style x:Key="StudioComboBoxItemStyle" TargetType="ComboBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="Padding" Value="11,8" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
@@ -823,7 +1036,7 @@
                             <Path x:Name="SelectedCheck"
                                   Grid.Column="1"
                                   Data="M9,16.17L4.83,12L3.41,13.41L9,19L21,7L19.59,5.59L9,16.17Z"
-                                  Fill="{DynamicResource AccentPurpleLightBrush}"
+                                  Fill="{DynamicResource AccentSkyBrush}"
                                   Width="13"
                                   Height="13"
                                   Stretch="Uniform"
@@ -837,7 +1050,7 @@
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentPurpleSubtleBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBlueSubtleBrush}" />
                             <Setter TargetName="SelectedCheck" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -848,12 +1061,14 @@
 
     <Style x:Key="StudioComboBoxStyle" TargetType="ComboBox">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        <Setter Property="Background" Value="{DynamicResource BgRecessedBrush}" />
+        <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Height" Value="36" />
-        <Setter Property="Padding" Value="11,0,30,0" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="12,0,32,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource StudioComboBoxItemStyle}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -867,7 +1082,7 @@
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
                                     <Border x:Name="Bd"
-                                            Background="{DynamicResource BgRecessedBrush}"
+                                            Background="{DynamicResource BgSurfaceBrush}"
                                             BorderBrush="{DynamicResource BorderSubtleBrush}"
                                             BorderThickness="1"
                                             CornerRadius="8">
@@ -879,7 +1094,7 @@
                                               StrokeLineJoin="Round"
                                               HorizontalAlignment="Right"
                                               VerticalAlignment="Center"
-                                              Margin="0,0,11,0" />
+                                              Margin="0,0,12,0" />
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
@@ -887,7 +1102,7 @@
                                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsChecked" Value="True">
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentPurpleBrush}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -912,7 +1127,7 @@
                                     MinWidth="{TemplateBinding ActualWidth}"
                                     MaxHeight="270"
                                     Margin="0,4,0,0"
-                                    Padding="2,4"
+                                    Padding="3,4"
                                     Background="{DynamicResource BgSurfaceBrush}"
                                     BorderBrush="{DynamicResource BorderHoverBrush}"
                                     BorderThickness="1"
@@ -929,18 +1144,17 @@
     </Style>
 
     <!-- =========================================================================
-         Hardware Channel Strip Modules (Output Devices & App Sessions)
+         Clean Minimal-Border Device & App Cards (Alternatif A — No Nested Boxes)
          ========================================================================= -->
     <Style x:Key="OutputDeviceCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource ModuleSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ModuleBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="11" />
-        <Setter Property="Padding" Value="14,12" />
-        <Setter Property="Margin" Value="0,0,0,9" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="16,13" />
+        <Setter Property="Margin" Value="0,0,0,10" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ModuleSurfaceHoverBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource ModuleBorderHoverBrush}" />
             </Trigger>
             <DataTrigger Binding="{Binding IsPrimarySource}" Value="True">
@@ -951,78 +1165,44 @@
                 <Setter Property="Background" Value="{DynamicResource SelectedModuleSurfaceBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource SelectedModuleBorderBrush}" />
             </DataTrigger>
-            <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding IsSelected}" Value="True" />
-                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                </MultiDataTrigger.Conditions>
-                <Setter Property="Background" Value="{DynamicResource SelectedModuleHoverSurfaceBrush}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource BrandAccentHorizontalBrush}" />
-            </MultiDataTrigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="AppSessionCardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource ModuleSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ModuleBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SelectedModuleSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SelectedModuleBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="11" />
-        <Setter Property="Padding" Value="14,12" />
-        <Setter Property="Margin" Value="0,0,0,9" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="16,13" />
+        <Setter Property="Margin" Value="0,0,0,10" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ModuleSurfaceHoverBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource ModuleBorderHoverBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
-    <!-- Recessed Digital Readout Pill -->
+    <!-- Tabular Numeric Readout Badge (OLED-Inspired Clean Precision) -->
     <Style x:Key="StudioReadoutBadgeStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource BgReadoutBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ReadoutBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="5" />
-        <Setter Property="Padding" Value="7,3" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="8,4" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Sleek Real-Time Studio VU Meter Bar (Zero Shaders, Pure Vector) -->
-    <Style x:Key="StudioVuMeterStyle" TargetType="ProgressBar">
-        <Setter Property="Height" Value="4.5" />
-        <Setter Property="Minimum" Value="0" />
-        <Setter Property="Maximum" Value="1" />
-        <Setter Property="Background" Value="{DynamicResource BgRecessedBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource BrandAccentHorizontalBrush}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ProgressBar">
-                    <Border x:Name="PART_Track"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{DynamicResource DividerBrush}"
-                            BorderThickness="0.5"
-                            CornerRadius="2.5"
-                            ClipToBounds="True">
-                        <Border x:Name="PART_Indicator"
-                                HorizontalAlignment="Left"
-                                CornerRadius="2.5"
-                                Background="{TemplateBinding Foreground}" />
-                    </Border>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- Compact Studio Pill Button (EQ presets, Pan L/C/R, Quick Actions) -->
+    <!-- Compact Pill Button (EQ Presets, Pan L/C/R, Actions) -->
     <Style x:Key="StudioSmallPillButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource BgSurfaceBrush}" />
+        <Setter Property="Background" Value="{DynamicResource BgElevatedBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="8,3" />
-        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="FontSize" Value="11.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource StudioFocusVisualStyle}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -1030,7 +1210,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="6"
+                            CornerRadius="7"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
@@ -1044,7 +1224,7 @@
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgPressedBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.45" />
+                            <Setter Property="Opacity" Value="0.4" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -1052,15 +1232,15 @@
         </Setter>
     </Style>
 
-    <!-- Compact Studio TextBox -->
+    <!-- Modern TextBox (Supports Multi-Line Wrapping Without Vertical Clipping) -->
     <Style x:Key="StudioTextBoxStyle" TargetType="TextBox">
         <Setter Property="Background" Value="{DynamicResource BgRecessedBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CaretBrush" Value="{DynamicResource AccentSkyBrush}" />
-        <Setter Property="Padding" Value="9,5" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
@@ -1069,14 +1249,14 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="7">
+                            CornerRadius="8">
                         <ScrollViewer x:Name="PART_ContentHost"
                                       Margin="{TemplateBinding Padding}"
-                                      VerticalAlignment="Center" />
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentPurpleBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -1084,9 +1264,9 @@
         </Setter>
     </Style>
 
-    <!-- Whisper-Quiet Slim Studio ScrollBar -->
+    <!-- Slim Modern ScrollBar -->
     <Style TargetType="ScrollBar">
-        <Setter Property="Width" Value="6" />
+        <Setter Property="Width" Value="7" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Template">
             <Setter.Value>
@@ -1098,7 +1278,7 @@
                                     <ControlTemplate TargetType="Thumb">
                                         <Border x:Name="ThumbBd"
                                                 Background="{DynamicResource ScrollThumbBrush}"
-                                                CornerRadius="3"
+                                                CornerRadius="3.5"
                                                 Margin="1,2" />
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
