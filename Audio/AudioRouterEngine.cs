@@ -152,7 +152,8 @@ public sealed class AudioRouterEngine : IDisposable
                     int channels = 0;
                     try
                     {
-                        WaveFormat mixFormat = device.AudioClient.MixFormat;
+                        using var client = device.AudioClient;
+                        WaveFormat mixFormat = client.MixFormat;
                         sampleRate = mixFormat.SampleRate;
                         channels = mixFormat.Channels;
                     }
@@ -334,9 +335,9 @@ public sealed class AudioRouterEngine : IDisposable
 
     public void UpdateOutputVolume(string deviceId, float volume)
     {
-        if (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
+        while (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
         {
-            _desiredOutputs[deviceId] = existing with { Volume = volume };
+            if (_desiredOutputs.TryUpdate(deviceId, existing with { Volume = volume }, existing)) break;
         }
 
         OutputStreamPipeline[] snapshot = _pipelineSnapshot;
@@ -352,9 +353,9 @@ public sealed class AudioRouterEngine : IDisposable
 
     public void UpdateOutputMute(string deviceId, bool isMuted)
     {
-        if (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
+        while (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
         {
-            _desiredOutputs[deviceId] = existing with { IsMuted = isMuted };
+            if (_desiredOutputs.TryUpdate(deviceId, existing with { IsMuted = isMuted }, existing)) break;
         }
 
         OutputStreamPipeline[] snapshot = _pipelineSnapshot;
@@ -370,9 +371,9 @@ public sealed class AudioRouterEngine : IDisposable
 
     public void UpdateOutputDelay(string deviceId, int delayMs)
     {
-        if (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
+        while (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
         {
-            _desiredOutputs[deviceId] = existing with { DelayMs = delayMs };
+            if (_desiredOutputs.TryUpdate(deviceId, existing with { DelayMs = delayMs }, existing)) break;
         }
 
         OutputStreamPipeline[] snapshot = _pipelineSnapshot;
@@ -388,9 +389,9 @@ public sealed class AudioRouterEngine : IDisposable
 
     public void UpdateOutputPan(string deviceId, float pan)
     {
-        if (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
+        while (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
         {
-            _desiredOutputs[deviceId] = existing with { Pan = pan };
+            if (_desiredOutputs.TryUpdate(deviceId, existing with { Pan = pan }, existing)) break;
         }
 
         OutputStreamPipeline[] snapshot = _pipelineSnapshot;
@@ -406,9 +407,9 @@ public sealed class AudioRouterEngine : IDisposable
 
     public void UpdateOutputMono(string deviceId, bool isMono)
     {
-        if (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
+        while (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
         {
-            _desiredOutputs[deviceId] = existing with { IsMono = isMono };
+            if (_desiredOutputs.TryUpdate(deviceId, existing with { IsMono = isMono }, existing)) break;
         }
 
         OutputStreamPipeline[] snapshot = _pipelineSnapshot;
@@ -425,9 +426,9 @@ public sealed class AudioRouterEngine : IDisposable
     public void UpdateOutputEqualizer(string deviceId, bool enabled, float[]? bands)
     {
         float[]? copy = bands is not null ? (float[])bands.Clone() : null;
-        if (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
+        while (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
         {
-            _desiredOutputs[deviceId] = existing with { EqEnabled = enabled, EqBands = copy };
+            if (_desiredOutputs.TryUpdate(deviceId, existing with { EqEnabled = enabled, EqBands = copy }, existing)) break;
         }
 
         OutputStreamPipeline[] snapshot = _pipelineSnapshot;
@@ -443,7 +444,7 @@ public sealed class AudioRouterEngine : IDisposable
 
     public void UpdateOutputEqualizerBand(string deviceId, int bandIndex, float gainDb)
     {
-        if (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
+        while (_desiredOutputs.TryGetValue(deviceId, out OutputDeviceSettings existing))
         {
             float[] bands = existing.EqBands is { Length: EqualizerSampleProvider.BandCount }
                 ? (float[])existing.EqBands.Clone()
@@ -453,7 +454,7 @@ public sealed class AudioRouterEngine : IDisposable
                 bands[bandIndex] = gainDb;
             }
 
-            _desiredOutputs[deviceId] = existing with { EqBands = bands };
+            if (_desiredOutputs.TryUpdate(deviceId, existing with { EqBands = bands }, existing)) break;
         }
 
         OutputStreamPipeline[] snapshot = _pipelineSnapshot;
@@ -770,6 +771,7 @@ public sealed class AudioRouterEngine : IDisposable
         RemovePipelineLocked(deviceId);
 
         MMDevice? device = null;
+        OutputStreamPipeline? pipeline = null;
         try
         {
             device = _deviceEnumerator.GetDevice(deviceId);
@@ -782,7 +784,7 @@ public sealed class AudioRouterEngine : IDisposable
 
             AudioDeviceType deviceType = DetectDeviceType(device, device.FriendlyName);
 
-            var pipeline = new OutputStreamPipeline(
+            pipeline = new OutputStreamPipeline(
                 device,
                 _captureFormat,
                 deviceType,
@@ -800,6 +802,15 @@ public sealed class AudioRouterEngine : IDisposable
         }
         catch (Exception ex)
         {
+            if (pipeline != null)
+            {
+                if (_pipelines.ContainsKey(deviceId)) RemovePipelineLocked(deviceId);
+                else
+                {
+                    pipeline.PipelineFaulted -= OnPipelineFaulted;
+                    pipeline.Dispose();
+                }
+            }
             device?.Dispose();
             OutputDeviceError?.Invoke(deviceId, ex.Message);
             return false;

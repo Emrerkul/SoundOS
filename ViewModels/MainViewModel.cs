@@ -183,7 +183,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Interval = TimeSpan.FromMilliseconds(65)
         };
         _meterTimer.Tick += OnMeterTimerTick;
-        _meterTimer.Start();
+        MicDenoiser.PropertyChanged += OnMeterStateChanged;
+        LanMixer.PropertyChanged += OnMeterStateChanged;
+        UpdateMeterActivity();
 
         _ = RefreshDevicesAsync();
     }
@@ -310,6 +312,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(IsLanMixerTab));
                 OnPropertyChanged(nameof(IsSettingsTab));
                 AppRouting.IsTabActive = value == 1;
+                UpdateMeterActivity();
                 if (value == 0)
                 {
                     _ = RefreshConflictingPinnedAppsAsync(SelectedSourceDevice?.Id);
@@ -354,6 +357,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (SetProperty(ref _isRouting, value))
             {
+                UpdateMeterActivity();
                 OnPropertyChanged(nameof(MasterButtonText));
             }
         }
@@ -578,14 +582,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _isWindowVisible = isVisible;
         AppRouting.IsWindowVisible = isVisible;
 
-        if (isVisible)
-        {
-            if (!_meterTimer.IsEnabled) _meterTimer.Start();
-        }
-        else
-        {
-            if (_meterTimer.IsEnabled) _meterTimer.Stop();
-        }
+        UpdateMeterActivity();
+    }
+
+    internal static bool NeedsMeter(bool visible, int tab, bool routing, bool microphone, bool receiving) =>
+        visible && (tab switch { 0 => routing, 2 => microphone, 3 => receiving, _ => false });
+
+    private void OnMeterStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MicDenoiser.IsRunning) || e.PropertyName == nameof(LanMixer.IsReceiving))
+            UpdateMeterActivity();
+    }
+
+    private void UpdateMeterActivity()
+    {
+        if (_disposed || _meterTimer is null) return;
+        _meterTimer.IsEnabled = NeedsMeter(_isWindowVisible, SelectedTabIndex, IsRouting,
+            MicDenoiser.IsRunning, LanMixer.IsReceiving);
+        if (!IsRouting)
+            foreach (var device in OutputDevices) device.ClearTelemetry();
+        if (!MicDenoiser.IsRunning) MicDenoiser.UpdateMeters();
+        if (!LanMixer.IsReceiving) LanMixer.UpdateMeters();
     }
 
     public void ToggleRouting()
@@ -741,13 +758,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void PersistDeviceStates()
     {
-        _settings.DevicePreferences = _memory.Snapshot();
-        _settings.DeviceStates.Clear();
-        foreach (var kvp in _savedStates)
-        {
-            _settings.DeviceStates[kvp.Key] = kvp.Value.Clone();
-        }
-
+        _settings.PublishDevices(_savedStates, _memory);
         _settings.SelectedSourceDeviceId = SelectedSourceDevice?.Id ?? _transition.WaitingFor;
         SettingsService.SaveDebounced(_settings);
     }
@@ -1692,7 +1703,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 if (_disposed) return;
                 if (isSelected) enabledOk = EnableScaledOutput(deviceId, settings);
-                else _engine.DisableOutput(deviceId);
+                if (!isSelected || !enabledOk) _engine.DisableOutput(deviceId);
             }).ConfigureAwait(false);
 
             if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
@@ -1965,6 +1976,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _syncShutdown?.Cancel();
         _meterTimer.Stop();
         _meterTimer.Tick -= OnMeterTimerTick;
+        MicDenoiser.PropertyChanged -= OnMeterStateChanged;
+        LanMixer.PropertyChanged -= OnMeterStateChanged;
 
         SettingsService.FlushPending();
         SettingsService.SaveFailed -= OnSaveFailed;

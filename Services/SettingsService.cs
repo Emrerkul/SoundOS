@@ -41,6 +41,16 @@ public sealed class RoutingPreset
 
 public sealed class AppSettings
 {
+    // The UI replaces published collections and profiles, including preset and EQ data.
+    // Never edit published objects in place while a delayed write can still read them.
+    internal AppSettings CaptureForSave() => (AppSettings)MemberwiseClone();
+
+    internal void PublishDevices(Dictionary<string, SavedDeviceProfile> states, DeviceMemory memory)
+    {
+        DevicePreferences = memory.Snapshot();
+        DeviceStates = new(states, StringComparer.OrdinalIgnoreCase);
+    }
+
     public string? LanguageCode { get; set; }
     public string? ThemeMode { get; set; }
     public bool MinimizeToTray { get; set; } = true;
@@ -119,7 +129,7 @@ public static class SettingsService
     {
         lock (SaveLock)
         {
-            _pendingSettings = settings;
+            _pendingSettings = settings.CaptureForSave();
             _debounceTimer ??= new System.Threading.Timer(OnDebounceElapsed, null, Timeout.Infinite, Timeout.Infinite);
             _debounceTimer.Change(delayMs, Timeout.Infinite);
         }
