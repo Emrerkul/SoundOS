@@ -130,7 +130,7 @@ SoundOS/
 
 ## Privacy
 
-SoundOS is **100% local and offline-first**. It collects **zero telemetry, analytics, or audio recordings**. All DSP, routing, and microphone processing occur strictly in volatile RAM, and DeviceConnect streams exclusively over your local LAN. See [PRIVACY.md](PRIVACY.md) for details.
+SoundOS is **offline-first**. The [update checker](UPDATES.md) only contacts GitHub on request or if you enable daily checks. Automatic downloads are optional. Installation always requires confirmation. It collects **zero telemetry, analytics, or audio recordings**. All DSP, routing, and microphone processing occur strictly in volatile RAM, and DeviceConnect streams exclusively over your local LAN. See [PRIVACY.md](PRIVACY.md) for details.
 
 ---
 

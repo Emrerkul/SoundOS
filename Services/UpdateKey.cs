@@ -1,0 +1,1 @@
+namespace MultiAudioRouter.Services; internal static class UpdateKey { internal const string Public = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFZpEmuGUciaHOIkuNEWXiCZDiCZJWEtCuYoRlJtGu+po1fcNmphwIAVXUp6WC0Gu/ofCKa0mSiyl411JSTdm3w=="; }

@@ -61,6 +61,12 @@ public sealed class AppSettings
     public bool MiniPanelPinned { get; set; }
     public bool AutoStartRouting { get; set; }
     public bool AutoTriggerOnMultiBluetooth { get; set; }
+    public bool CheckUpdatesDaily { get; set; }
+    public bool DownloadUpdates { get; set; }
+    public bool IncludeBeta { get; set; }
+    public DateTimeOffset? LastUpdateCheck { get; set; }
+    public DateTimeOffset? LastUpdateAttempt { get; set; }
+    public string? OfferedVersion { get; set; }
     public bool HotkeysEnabled { get; set; } = true;
     public string? SelectedSourceDeviceId { get; set; }
     public Dictionary<string, SavedDeviceProfile> DeviceStates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -87,7 +93,7 @@ public static class SettingsService
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "SoundOS");
 
-    private static readonly string SettingsFilePath = Path.Combine(SettingsDirectory, "settings.json");
+    internal static readonly string SettingsFilePath = Path.Combine(SettingsDirectory, "settings.json");
     private static System.Threading.Timer? _debounceTimer;
     private static AppSettings? _pendingSettings;
 

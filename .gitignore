@@ -32,3 +32,15 @@ artifacts/
 Thumbs.db
 .vscode/
 .idea/
+
+## Update signing and local staging
+*.pem
+*.pfx
+*.p12
+*.key
+SoundOS.exe.pending*
+SoundOS.exe.updater.exe
+SoundOS.exe.previous
+SoundOS.exe.update-result
+SoundOS.update.json
+SoundOS.update.sig

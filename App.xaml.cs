@@ -41,6 +41,11 @@ public partial class App : System.Windows.Application
 
         base.OnStartup(e);
 
+        if (UpdateInstaller.Apply(e.Args))
+        {
+            Shutdown(0);
+            return;
+        }
         AppIdentityService.Register();
 
         AppSettings settings = SettingsService.Load();
@@ -137,6 +142,9 @@ public partial class App : System.Windows.Application
         {
             _mainWindow.Show();
         }
+        _mainViewModel.Updates.Restart += ExitApplication;
+        _mainViewModel.Updates.Start();
+        UpdateInstaller.ReportReady(e.Args, Dispatcher);
     }
 
     private void SafeBeginInvoke(Action action)

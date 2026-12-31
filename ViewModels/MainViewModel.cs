@@ -182,6 +182,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             Interval = TimeSpan.FromMilliseconds(65)
         };
+        Updates = new UpdateViewModel(_settings, dispatcher, () =>
+            _engine.IsRouting || IsRouting || _audioOpGate.CurrentCount == 0 || IsAutoSyncRunning ||
+            micDenoiserService.IsRunning || lanMixerService.IsHosting || lanMixerService.IsReceiving ||
+            lanMixerService.IsReconnecting || LanMixer.IsConnecting);
         _meterTimer.Tick += OnMeterTimerTick;
         MicDenoiser.PropertyChanged += OnMeterStateChanged;
         LanMixer.PropertyChanged += OnMeterStateChanged;
@@ -539,7 +543,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string AppVersionText => "SoundOS v1.2.1-preview.1";
+    public UpdateViewModel Updates { get; }
+    public string AppVersionText => "SoundOS v" + UpdateVersion.Current;
 
     public bool IsLicenseExpanded
     {
@@ -1984,6 +1989,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
         ThemeService.Instance.ThemeChanged -= OnThemeChanged;
+        Updates.Dispose();
         AppRouting.Dispose();
         MicDenoiser.Dispose();
         LanMixer.Dispose();

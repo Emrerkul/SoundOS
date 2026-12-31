@@ -2,7 +2,7 @@
 
 **Last Updated:** December 2026
 
-SoundOS is a 100% local, offline-first Windows desktop audio application. Your privacy is respected by design.
+SoundOS is an offline-first Windows desktop audio application. Your privacy is respected by design.
 
 ## 1. Data Collection
 SoundOS **does not collect, store, transmit, or sell** any personal data, telemetry, analytics, crash reports, usage metrics, or audio recordings to any external server.
@@ -15,5 +15,8 @@ SoundOS **does not collect, store, transmit, or sell** any personal data, teleme
 ## 3. Local Settings Storage
 SoundOS stores only your preferences (language, theme, saved device levels, EQ presets, and automation toggles) locally on your PC at `%AppData%\SoundOS\settings.json`.
 
-## 4. Contact
+## 4. Optional software updates
+Manual checks and optional daily checks contact GitHub. GitHub receives the IP address and an HTTP user agent with the app version. No account, audio, device list or settings are sent. Automatic checks and downloads are off by default. Checks store local timestamps and the offered version. Signed update files are staged next to SoundOS.exe. A local settings backup is retained at settings.json.before-update during installation.
+
+## 5. Contact
 For privacy or support inquiries, please open an issue on the official GitHub repository: https://github.com/Emrerkul/SoundOS/issues.
