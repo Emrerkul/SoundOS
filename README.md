@@ -10,15 +10,17 @@
 
 ---
 
-## Download SoundOS v1.2.0 for Windows x64
+## Download SoundOS v1.3.0 for Windows x64
 
-[Download the Windows ZIP](https://github.com/Emrerkul/SoundOS/releases/download/v1.2.0/SoundOS-1.2.0-win-x64.zip). Extract the archive and run **SoundOS.exe**. The .NET runtime is included. For DeviceConnect, update both PCs to v1.2.0.
+[Download the Windows ZIP](https://github.com/Emrerkul/SoundOS/releases/download/v1.3.0/SoundOS-1.3.0-win-x64.zip). Extract the archive and run **SoundOS.exe**. The .NET runtime is included. For DeviceConnect, update both PCs to v1.3.0.
+
+Upgrading from 1.2 or earlier? Install this ZIP manually once. Future signed updates are available in Settings. Daily checks and downloads are optional. See [Update guide](UPDATES.md).
 
 Run the offline regression suite with
 `dotnet run --project Tests -c Release` on Windows with .NET 8. The tests do not open
 speakers or microphones. For hardware validation use a low playback level first.
 
-## Diagnostics in the v1.3 development build
+## Diagnostics in v1.3
 
 Open **Diagnostics** and select **Silent scan**. This reads the current playback device list, checks saved audio settings in memory, and compares the endpoints with SoundOS. It never starts routing, a recording, playback or a network connection. Channel playback and microphone calibration remain separate actions in their existing tools.
 
@@ -71,7 +73,7 @@ Beyond multi-output playback, SoundOS includes a full real-time DSP suite, per-a
 * **4 Strength Levels & Live Comparison:** Switch between *Light, Medium, High, Aggressive*, toggle instant **Raw vs. Clean Bypass**, and route cleaned audio to headphones for monitoring or a virtual cable (e.g., VB-Cable) for Discord, Zoom, or OBS.
 
 ### DeviceConnect — Cross-PC LAN Audio Bridge
-* **Local Wi-Fi / LAN Audio Streaming:** Use v1.2.0 on both PCs. The new protocol is incompatible with v1.1.0. Start the host, then enter its IP, six-digit PIN and 32-character TLS code on the receiver. Copy the code directly from the host display over a trusted channel. A new code is created each time hosting starts. Five failed PIN attempts in a minute pause pairing for up to one minute. Audio uses ordered PCM16 over TLS/TCP port 47820. Packet retransmission can increase latency on unreliable Wi-Fi. Each receiver has a bounded queue that discards stale audio if it falls behind.
+* **Local Wi-Fi / LAN Audio Streaming:** Use v1.3.0 on both PCs. The new protocol is incompatible with v1.1.0. Start the host, then enter its IP, six-digit PIN and 32-character TLS code on the receiver. Copy the code directly from the host display over a trusted channel. A new code is created each time hosting starts. Five failed PIN attempts in a minute pause pairing for up to one minute. Audio uses ordered PCM16 over TLS/TCP port 47820. Packet retransmission can increase latency on unreliable Wi-Fi. Each receiver has a bounded queue that discards stale audio if it falls behind.
 * **Receiver Mixing Controls:** Adaptive jitter buffering, 0–200% gain, mono mixdown, and **Left / Center / Right ear separation** (e.g., listen to PC 1 in your left ear and PC 2 in your right ear on the same headset).
 
 ### Automation, Hotkeys, Themes & Localization

@@ -205,7 +205,47 @@ public sealed class MicDenoiserViewModel : ObservableObject, IDisposable
         OutputPeak = _service.OutputPeakLevel;
     }
 
+    private readonly object _refreshLock = new();
+    private bool _refreshing, _refreshAgain;
+
     public async Task RefreshDevicesAsync()
+    {
+        lock (_refreshLock)
+        {
+            if (_disposed) return;
+            if (_refreshing)
+            {
+                _refreshAgain = true;
+                return;
+            }
+            _refreshing = true;
+        }
+
+        // At most one device scan can be in flight. Coalesce topology bursts.
+        try
+        {
+            while (true)
+            {
+                await ReadDevicesAsync().ConfigureAwait(false);
+                lock (_refreshLock)
+                {
+                    if (!_refreshAgain || _disposed)
+                    {
+                        _refreshing = false;
+                        return;
+                    }
+                    _refreshAgain = false;
+                }
+            }
+        }
+        catch
+        {
+            lock (_refreshLock) _refreshing = _refreshAgain = false;
+            throw;
+        }
+    }
+
+    private async Task ReadDevicesAsync()
     {
         if (_disposed) return;
 

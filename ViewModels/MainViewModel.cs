@@ -51,6 +51,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly SemaphoreSlim _deviceRefreshGate = new(1, 1);
     private readonly SemaphoreSlim _audioOpGate = new(1, 1);
     private readonly DispatcherTimer _meterTimer;
+    private readonly DispatcherTimer _tabRefresh;
 
     private AudioDeviceInfo? _selectedSourceDevice;
     private bool _isRouting;
@@ -183,6 +184,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             Interval = TimeSpan.FromMilliseconds(65)
         };
+        _tabRefresh = new DispatcherTimer(DispatcherPriority.Background, dispatcher)
+        {
+            Interval = TimeSpan.FromMilliseconds(200)
+        };
+        _tabRefresh.Tick += OnTabSettled;
         Diagnostics = new DiagnosticsViewModel(this, _engine, lanMixerService, dispatcher);
         Updates = new UpdateViewModel(_settings, dispatcher, () =>
             _engine.IsRouting || IsRouting || _audioOpGate.CurrentCount == 0 || IsAutoSyncRunning ||
@@ -322,18 +328,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(IsSettingsTab));
                 OnPropertyChanged(nameof(IsDiagnosticsTab));
                 Diagnostics.Visible(IsDiagnosticsTab && _isWindowVisible);
-                AppRouting.IsTabActive = value == 1;
+                ScheduleTabRefresh();
                 UpdateMeterActivity();
-                if (value == 0)
-                {
-                    _ = RefreshConflictingPinnedAppsAsync(SelectedSourceDevice?.Id);
-                }
-                else if (value == 2)
-                {
-                    _ = MicDenoiser.RefreshDevicesAsync();
-                }
             }
         }
+    }
+
+    // Show the selected view immediately. Skip device discovery on tabs the user
+    // crosses without staying, and stop the previous session poll immediately.
+    private void ScheduleTabRefresh()
+    {
+        _tabRefresh.Stop();
+        if (!IsAppRoutingTab || !_isWindowVisible) AppRouting.IsTabActive = false;
+        if (!_disposed && _isWindowVisible && SelectedTabIndex is 0 or 1 or 2)
+            _tabRefresh.Start();
+    }
+
+    private void OnTabSettled(object? sender, EventArgs args)
+    {
+        _tabRefresh.Stop();
+        if (_disposed || !_isWindowVisible) return;
+        if (IsMultiOutputTab) _ = RefreshConflictingPinnedAppsAsync(SelectedSourceDevice?.Id);
+        else if (IsAppRoutingTab) AppRouting.IsTabActive = true;
+        else if (IsMicDenoiserTab) _ = MicDenoiser.RefreshDevicesAsync();
     }
 
     public bool IsMultiOutputTab => SelectedTabIndex == 0;
@@ -593,6 +610,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (_disposed) return;
 
         _isWindowVisible = isVisible;
+        ScheduleTabRefresh();
         AppRouting.IsWindowVisible = isVisible;
         Diagnostics.Visible(IsDiagnosticsTab && isVisible);
 
@@ -1992,6 +2010,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _syncShutdown?.Cancel();
         _meterTimer.Stop();
+        _tabRefresh.Stop();
+        _tabRefresh.Tick -= OnTabSettled;
         _meterTimer.Tick -= OnMeterTimerTick;
         MicDenoiser.PropertyChanged -= OnMeterStateChanged;
         LanMixer.PropertyChanged -= OnMeterStateChanged;

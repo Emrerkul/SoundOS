@@ -23,6 +23,7 @@ MasterVolumeTest.Run(Check);
 DeviceSafetyTest.Run(Check);
 AuditTest.Run(Check);
 DiagnosticsTest.Run(Check);
+SettingsRecoveryTest.Run(Check);
 await UpdateTest.Run(Check);
 float[] Map(Type type, string method, float[] frame, int channels)
 {

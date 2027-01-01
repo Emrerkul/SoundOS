@@ -97,28 +97,71 @@ public static class SettingsService
     private static System.Threading.Timer? _debounceTimer;
     private static AppSettings? _pendingSettings;
 
-    public static AppSettings Load()
+    public static AppSettings Load() => LoadFile(SettingsFilePath);
+
+    internal static AppSettings LoadFile(string path)
+    {
+        if (!File.Exists(path)) return new AppSettings();
+        var current = ReadFile(path);
+        if (current != null) return current;
+
+        // An older snapshot must not reactivate audio, startup or network access.
+        var previous = ReadFile(path + ".bak") ?? new AppSettings();
+        previous.AutoStartRouting = false;
+        previous.AutoTriggerOnMultiBluetooth = false;
+        previous.StartWithWindows = false;
+        previous.CheckUpdatesDaily = false;
+        previous.DownloadUpdates = false;
+        previous.OfferedVersion = null;
+        return previous;
+    }
+
+    private static AppSettings? ReadFile(string path)
     {
         try
         {
-            if (File.Exists(SettingsFilePath))
-            {
-                string json = File.ReadAllText(SettingsFilePath);
-                AppSettings? loaded = JsonSerializer.Deserialize<AppSettings>(json);
-                if (loaded is not null)
-                {
-                    loaded.DeviceStates ??= new Dictionary<string, SavedDeviceProfile>(StringComparer.OrdinalIgnoreCase);
-                    loaded.Presets ??= new List<RoutingPreset>();
-                    return loaded;
-                }
-            }
-        }
-        catch
-        {
-            // Fall back to defaults if file is missing or malformed.
-        }
+            if (!File.Exists(path)) return null;
+            var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), JsonOptions);
+            if (settings == null) return null;
 
-        return new AppSettings();
+            settings.MasterVolumePercent = Math.Clamp(settings.MasterVolumePercent, 0, 100);
+            settings.DeviceStates = NormalizeProfiles(settings.DeviceStates);
+            var preferences = new Dictionary<string, DevicePreference>(StringComparer.OrdinalIgnoreCase);
+            if (settings.DevicePreferences != null)
+                foreach (var (id, pref) in settings.DevicePreferences)
+                    if (!string.IsNullOrWhiteSpace(id) && pref != null)
+                        preferences[id] = pref with { Alias = pref.Alias ?? "", WindowsName = pref.WindowsName ?? "" };
+            settings.DevicePreferences = preferences;
+            settings.Presets ??= new();
+            settings.Presets.RemoveAll(p => p == null || string.IsNullOrWhiteSpace(p.Name) || p.Devices == null);
+            foreach (var preset in settings.Presets)
+                preset.Devices = NormalizeProfiles(preset.Devices);
+            return settings;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static Dictionary<string, SavedDeviceProfile> NormalizeProfiles(Dictionary<string, SavedDeviceProfile>? input)
+    {
+        var result = new Dictionary<string, SavedDeviceProfile>(StringComparer.OrdinalIgnoreCase);
+        if (input == null) return result;
+        foreach (var (id, profile) in input)
+        {
+            if (string.IsNullOrWhiteSpace(id) || profile == null) continue;
+            profile.VolumePercent = Math.Clamp(profile.VolumePercent, 0, 200);
+            profile.Pan = Math.Clamp(profile.Pan, -1, 1);
+            profile.DelayMs = Math.Clamp(profile.DelayMs, 0, OutputStreamPipeline.MaxDelayMs);
+            if (profile.EqBands is not { Length: EqualizerSampleProvider.BandCount })
+                profile.EqBands = new float[EqualizerSampleProvider.BandCount];
+            for (int i = 0; i < profile.EqBands.Length; i++)
+                profile.EqBands[i] = Math.Clamp(profile.EqBands[i],
+                    EqualizerSampleProvider.MinGainDb, EqualizerSampleProvider.MaxGainDb);
+            result[id] = profile;
+        }
+        return result;
     }
 
     public static void Save(AppSettings settings)
@@ -176,7 +219,12 @@ public static class SettingsService
             string json = JsonSerializer.Serialize(settings, JsonOptions);
             string tempPath = path + ".tmp";
             File.WriteAllText(tempPath, json);
-            File.Move(tempPath, path, overwrite: true);
+            // Keep exactly one prior readable generation. A damaged file must
+            // never overwrite the working backup during the first recovery save.
+            if (ReadFile(path) != null)
+                File.Replace(tempPath, path, path + ".bak");
+            else
+                File.Move(tempPath, path, overwrite: true);
         }
         catch (Exception ex)
         {

@@ -112,7 +112,8 @@ public sealed class MicNoiseSuppressorService : IDisposable
                     int ch = 0;
                     try
                     {
-                        WaveFormat wf = dev.AudioClient.MixFormat;
+                        using var client = dev.AudioClient;
+                        WaveFormat wf = client.MixFormat;
                         rate = wf.SampleRate;
                         ch = wf.Channels;
                     }
