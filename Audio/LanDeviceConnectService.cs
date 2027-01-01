@@ -63,6 +63,10 @@ public sealed class LanDeviceConnectService : IDisposable
     private bool _clientMono;
     private volatile bool _isReceiving;
     private long _receivedPackets;
+    // Lifetime totals of completed PCM transfers only, excluding TLS and pairing.
+    private long _sentBytes, _receivedBytes;
+    internal long SentBytes => Interlocked.Read(ref _sentBytes);
+    internal long ReceivedBytes => Interlocked.Read(ref _receivedBytes);
 
     private volatile bool _disposed;
 
@@ -278,6 +282,7 @@ public sealed class LanDeviceConnectService : IDisposable
                             jitter = OpenReceiverLocked(outputDeviceId, rate, channels);
                             jitter.AddBytes(block, 0, block.Length);
                             Interlocked.Increment(ref _receivedPackets);
+                            Interlocked.Add(ref _receivedBytes, block.Length);
                             _connection = tcp;
                             _reconnecting = false;
                             _isReceiving = true;
@@ -450,7 +455,7 @@ public sealed class LanDeviceConnectService : IDisposable
             }
             NotifyHostClientCountChangedAsync();
             using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            Task sending = session.SendAsync(tls, lifetime.Token);
+            Task sending = session.SendAsync(tls, lifetime.Token, bytes => Interlocked.Add(ref _sentBytes, bytes));
             Task reading = tls.ReadAsync(new byte[1].AsMemory(), lifetime.Token).AsTask();
             await Task.WhenAny(sending, reading).ConfigureAwait(false);
             lifetime.Cancel();
@@ -572,6 +577,7 @@ public sealed class LanDeviceConnectService : IDisposable
             ct.ThrowIfCancellationRequested();
             jitter.AddBytes(block, 0, block.Length);
             Interlocked.Increment(ref _receivedPackets);
+            Interlocked.Add(ref _receivedBytes, block.Length);
         }
     }
 

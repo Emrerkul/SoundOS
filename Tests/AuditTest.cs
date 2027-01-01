@@ -15,7 +15,7 @@ internal static class AuditTest
         settings.PublishDevices(states, memory);
         check(pending.MasterVolumePercent == 25 && pending.DeviceStates["bt"].DelayMs == 12 &&
               settings.DeviceStates["BT"].DelayMs == 50, "Pending settings retain the published generation");
-        for (int tab = 0; tab <= 4; tab++)
+        for (int tab = 0; tab <= 5; tab++)
         {
             bool ok = true;
             for (int mask = 0; mask < 16; mask++)

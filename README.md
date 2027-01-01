@@ -18,6 +18,18 @@ Run the offline regression suite with
 `dotnet run --project Tests -c Release` on Windows with .NET 8. The tests do not open
 speakers or microphones. For hardware validation use a low playback level first.
 
+## Diagnostics in the v1.3 development build
+
+Open **Diagnostics** and select **Silent scan**. This reads the current playback device list, checks saved audio settings in memory, and compares the endpoints with SoundOS. It never starts routing, a recording, playback or a network connection. Channel playback and microphone calibration remain separate actions in their existing tools.
+
+The dashboard samples SoundOS process CPU and working set approximately once per second while visible. Its rolling graphs cover up to 60 seconds. The audio engine supplies output buffer duration and underrun counts. The delay setting is a software offset. Neither this setting nor the buffer duration measures acoustic latency or Bluetooth radio strength. Reconnection counts use observed Windows endpoint removals and returns during this session.
+
+DeviceConnect shows the local network adapter state, current connections, audio blocks and receiver buffer. Transfer counters include completed PCM reads and writes across this session, excluding TLS overhead. They count each connected peer separately. An available network adapter does not establish reachability of the other PC.
+
+The local rules flag three or more observed underruns in a minute, five consecutive CPU readings at or above 25% of total processor capacity, or a working set increase of at least 64 MiB between the first and last ten readings of a window with at least 45 samples. These are investigation prompts. A memory increase alone cannot establish a leak.
+
+Use **Diagnostic report** to save a TXT or JSON snapshot. Device names are excluded by default. Review the report before sharing. See [Privacy](PRIVACY.md).
+
 ## Overview
 
 **SoundOS** is a native, offline-first Windows desktop application built with **.NET 8 (C# / WPF)** and **WASAPI** that lets you play Windows audio through multiple speakers or headphones simultaneously — including **multiple Bluetooth headsets**, USB DACs, HDMI/DisplayPort monitors, and wired outputs — **without installing virtual audio drivers**.

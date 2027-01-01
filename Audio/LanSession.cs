@@ -89,11 +89,15 @@ internal sealed class LanSession : IDisposable
             ArrayPool<byte>.Shared.Return(block, clearArray: true);
     }
 
-    public async Task SendAsync(SslStream stream, CancellationToken ct)
+    public async Task SendAsync(SslStream stream, CancellationToken ct, Action<int>? sent = null)
     {
         await foreach (var block in _queue.Reader.ReadAllAsync(ct).ConfigureAwait(false))
         {
-            try { await stream.WriteAsync(block.Data.AsMemory(0, block.Count), ct).ConfigureAwait(false); }
+            try
+            {
+                await stream.WriteAsync(block.Data.AsMemory(0, block.Count), ct).ConfigureAwait(false);
+                sent?.Invoke(block.Count);
+            }
             finally { ArrayPool<byte>.Shared.Return(block.Data, clearArray: true); }
         }
     }

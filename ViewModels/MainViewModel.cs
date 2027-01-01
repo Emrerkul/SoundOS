@@ -147,6 +147,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SelectAppRoutingTabCommand = new RelayCommand(() => SelectedTabIndex = 1);
         SelectMicDenoiserTabCommand = new RelayCommand(() => SelectedTabIndex = 2);
         SelectLanMixerTabCommand = new RelayCommand(() => SelectedTabIndex = 3);
+        SelectDiagnosticsCommand = new RelayCommand(() => SelectedTabIndex = 5);
         SelectSettingsTabCommand = new RelayCommand(() => SelectedTabIndex = 4);
         ToggleLanguagePopupCommand = new RelayCommand(() => IsLanguagePopupOpen = !IsLanguagePopupOpen);
         SelectLanguageCommand = new RelayCommand(SelectLanguage);
@@ -182,6 +183,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             Interval = TimeSpan.FromMilliseconds(65)
         };
+        Diagnostics = new DiagnosticsViewModel(this, _engine, lanMixerService, dispatcher);
         Updates = new UpdateViewModel(_settings, dispatcher, () =>
             _engine.IsRouting || IsRouting || _audioOpGate.CurrentCount == 0 || IsAutoSyncRunning ||
             micDenoiserService.IsRunning || lanMixerService.IsHosting || lanMixerService.IsReceiving ||
@@ -202,6 +204,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand SelectAppRoutingTabCommand { get; }
     public ICommand SelectMicDenoiserTabCommand { get; }
     public ICommand SelectLanMixerTabCommand { get; }
+    internal bool DiagnosticSettingsValid() => DiagnosticRules.ConfigurationValid(_settings);
+    public DiagnosticsViewModel Diagnostics { get; }
+    public ICommand SelectDiagnosticsCommand { get; }
     public ICommand SelectSettingsTabCommand { get; }
     public ICommand ToggleLanguagePopupCommand { get; }
     public ICommand SelectLanguageCommand { get; }
@@ -315,6 +320,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(IsMicDenoiserTab));
                 OnPropertyChanged(nameof(IsLanMixerTab));
                 OnPropertyChanged(nameof(IsSettingsTab));
+                OnPropertyChanged(nameof(IsDiagnosticsTab));
+                Diagnostics.Visible(IsDiagnosticsTab && _isWindowVisible);
                 AppRouting.IsTabActive = value == 1;
                 UpdateMeterActivity();
                 if (value == 0)
@@ -333,6 +340,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool IsAppRoutingTab => SelectedTabIndex == 1;
     public bool IsMicDenoiserTab => SelectedTabIndex == 2;
     public bool IsLanMixerTab => SelectedTabIndex == 3;
+    public bool IsDiagnosticsTab => SelectedTabIndex == 5;
     public bool IsSettingsTab => SelectedTabIndex == 4;
 
     public AudioDeviceInfo? SelectedSourceDevice
@@ -586,6 +594,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _isWindowVisible = isVisible;
         AppRouting.IsWindowVisible = isVisible;
+        Diagnostics.Visible(IsDiagnosticsTab && isVisible);
 
         UpdateMeterActivity();
     }
@@ -1548,6 +1557,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
                         SortDeviceCards();
                         LanMixer.SyncDevices(devices);
+                        Diagnostics.TopologyChanged();
                         ToggleRoutingCommand.RaiseCanExecuteChanged();
                         OnPropertyChanged(nameof(OutputSummaryText));
                         UpdateSmartBluetoothHint();
@@ -1956,6 +1966,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             HasStatusError = !isRouting && (message.Contains("Failed", StringComparison.OrdinalIgnoreCase)
                 || message.Contains("disconnected", StringComparison.OrdinalIgnoreCase)
                 || message.Contains("interrupted", StringComparison.OrdinalIgnoreCase));
+            Diagnostics.RoutingChanged(isRouting, HasStatusError);
             RoutingUiStateChanged?.Invoke(isRouting, localized);
         });
     }
@@ -1969,6 +1980,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (_disposed) return;
             OutputDeviceViewModel? vm = OutputDevices.FirstOrDefault(
                 d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase));
+            Diagnostics.Record(DiagnosticEvent.OutputError);
             if (vm is not null) vm.ErrorText = errorMessage;
         });
     }
@@ -1989,6 +2001,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
         ThemeService.Instance.ThemeChanged -= OnThemeChanged;
+        Diagnostics.Dispose();
         Updates.Dispose();
         AppRouting.Dispose();
         MicDenoiser.Dispose();

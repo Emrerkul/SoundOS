@@ -22,6 +22,7 @@ DeviceMemoryTest.Run(Check);
 MasterVolumeTest.Run(Check);
 DeviceSafetyTest.Run(Check);
 AuditTest.Run(Check);
+DiagnosticsTest.Run(Check);
 await UpdateTest.Run(Check);
 float[] Map(Type type, string method, float[] frame, int channels)
 {
@@ -188,7 +189,8 @@ var handshake = LanSession.AcceptAsync(server,cert,new PairingGate(),"123456",48
 var format = await LanSession.ConnectAsync(receiver,LanSession.Code(cert),"123456",ct);
 Check(await handshake && format == (48000,2) && receiver.IsEncrypted && server.IsEncrypted,"TLS loopback + format");
 using var session = new LanSession();
-var sending = session.SendAsync(server,ct);
+long sentBytes = 0;
+var sending = session.SendAsync(server,ct,bytes => Interlocked.Add(ref sentBytes,bytes));
 byte[] expected = new byte[5760];
 new Random(42).NextBytes(expected);
 for(int i=0;i<3;i++) session.Enqueue(expected.AsSpan(i*1920,1920));
@@ -197,6 +199,7 @@ for(int i=0;i<5;i++) await receiver.ReadExactlyAsync(actual.AsMemory(i*1152,1152
 Check(actual.SequenceEqual(expected),"PCM preserved across TLS record boundaries");
 session.Dispose();
 await sending;
+Check(sentBytes==expected.Length,"diagnostics count only sent PCM bytes");
 using var bounded = new LanSession();
 for (byte i=0; i<12; i++) bounded.Enqueue(new byte[]{i});
 var draining = bounded.SendAsync(server,ct);

@@ -18,5 +18,8 @@ SoundOS stores only your preferences (language, theme, saved device levels, EQ p
 ## 4. Optional software updates
 Manual checks and optional daily checks contact GitHub. GitHub receives the IP address and an HTTP user agent with the app version. No account, audio, device list or settings are sent. Automatic checks and downloads are off by default. Checks store local timestamps and the offered version. Signed update files are staged next to SoundOS.exe. A local settings backup is retained at settings.json.before-update during installation.
 
+## Local diagnostics
+Up to 100 categorized events are kept in memory. No raw error messages or audio samples are logged by Diagnostics. The dashboard reads process and audio metrics locally. A silent scan does not contact any server or open the microphone. The app only saves a report when you select a file location. A report contains the app and OS versions, timestamps, device types and formats, settings checks, aggregate connection statistics, categorized events and findings. IP addresses, endpoint IDs, PINs and TLS pairing codes are excluded. Device names are opt-in and may contain personal information. A folder synced by another service may upload files independently of SoundOS.
+
 ## 5. Contact
 For privacy or support inquiries, please open an issue on the official GitHub repository: https://github.com/Emrerkul/SoundOS/issues.
