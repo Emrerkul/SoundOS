@@ -18,6 +18,7 @@ void Check(bool ok, string name)
     Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {name}");
     if (!ok) failures++;
 }
+await StabilityTest.Run(Check);
 DeviceMemoryTest.Run(Check);
 MasterVolumeTest.Run(Check);
 DeviceSafetyTest.Run(Check);

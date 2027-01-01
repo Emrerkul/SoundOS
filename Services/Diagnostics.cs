@@ -8,12 +8,12 @@ namespace MultiAudioRouter.Services;
 internal enum DiagnosticEvent
 {
     Started, Stopped, EngineError, OutputError, Connected, Removed, Returned, HostOn, HostOff,
-    ClientOn, ClientOff, Retry, ClientError, Buffer, Recovered, Scan, MicError, SaveError, HostError
+    ClientOn, ClientOff, Retry, ClientError, Buffer, Recovered, Scan, MicError, SaveError, HostError, ScanError
 }
 internal enum Finding
 {
     NoDevices, Source, Engine, Output, Muted, Format, Bluetooth, Buffer, Network, Retry, Client,
-    Cpu, Memory, Mic, Topology, NoOutputs, Delay, Host, Settings
+    Cpu, Memory, Mic, Topology, NoOutputs, Delay, Host, Settings, ScanError
 }
 internal record DiagnosticEntry(DateTimeOffset At, DiagnosticEvent Event);
 internal record DiagnosticDevice(int Index,string Type,int RateHz,int Channels,bool Selected,bool Source,
@@ -24,7 +24,7 @@ internal record DiagnosticLan(bool Hosting,bool Receiving,bool Retry,int Clients
 internal record DiagnosticReport(string Version,string OS,double? CpuPercent,double WorkingSetMiB,bool Routing,
     int ActiveOutputs,long RoutingSeconds,bool SourceMissing,bool Muted,bool EngineError,bool MicError,
     DiagnosticDevice[] Devices,DiagnosticLan Lan,bool? Network,bool Growing,bool HighCpu,
-    DiagnosticEntry[] Events,Finding[] Findings,bool TopologyChanged=false,bool MicActive=false,bool? ConfigurationValid=null)
+    DiagnosticEntry[] Events,Finding[] Findings,bool TopologyChanged=false,bool MicActive=false,bool? ConfigurationValid=null,bool ScanFailed=false)
 {
     public DateTimeOffset GeneratedAt {get;init;}=DateTimeOffset.UtcNow;
 }
@@ -118,7 +118,8 @@ internal static class DiagnosticRules
     internal static HashSet<Finding> Analyze(DiagnosticReport r)
     {
         var issues=new HashSet<Finding>();
-        if (r.Devices.Length==0) issues.Add(Finding.NoDevices);
+        if (r.ScanFailed) issues.Add(Finding.ScanError);
+        else if (r.Devices.Length==0) issues.Add(Finding.NoDevices);
         else if (r.SourceMissing) issues.Add(Finding.Source);
         if (r.EngineError) issues.Add(Finding.Engine);
         if (r.TopologyChanged) issues.Add(Finding.Topology);

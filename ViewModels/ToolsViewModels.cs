@@ -249,8 +249,9 @@ public sealed class MicDenoiserViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
 
-        (IReadOnlyList<AudioDeviceInfo> mics, IReadOnlyList<AudioDeviceInfo> outs) = await Task.Run(() =>
+        (IReadOnlyList<AudioDeviceInfo> mics, IReadOnlyList<AudioDeviceInfo>? outs) = await Task.Run(() =>
             (MicNoiseSuppressorService.GetActiveCaptureDevices(), _engine.GetActivePlaybackDevices())).ConfigureAwait(false);
+        if (outs is null) return;
 
         if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
 

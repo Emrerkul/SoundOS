@@ -38,6 +38,11 @@ internal static class DiagnosticsTest
         var d=new DiagnosticDevice(1,"Bluetooth",48000,2,true,false,true,false,25,48,9,4,1,false,null);
         var report=new DiagnosticReport("1.3","Windows",12,54,true,1,22,false,false,false,false,
             [d],new(false,false,false,0,0,0,0,0,0,0),true,false,false,[],[]);
+        var failed=DiagnosticRules.Analyze(report with { Devices=[], ScanFailed=true, SourceMissing=true });
+        check(failed.Contains(Finding.ScanError) && !failed.Contains(Finding.NoDevices) &&
+            !failed.Contains(Finding.Source),"failed scan cannot report disconnected devices");
+        check(DiagnosticRules.Analyze(report with { Devices=[] }).Contains(Finding.NoDevices),
+            "successful empty scan reports no devices");
         check(DiagnosticRules.Analyze(report).Contains(Finding.Bluetooth),"Bluetooth suggestion");
         check(!DiagnosticRules.Analyze(report with { Devices=[d with {Recent=0}] }).Contains(Finding.Bluetooth),"old underruns are not new issues");
         check(DiagnosticRules.Analyze(report with { SourceMissing=true,Muted=true,Network=false })

@@ -33,6 +33,13 @@ public static class StartupService
         }
     }
 
+    internal static bool TryChange(bool enabled, AppSettings settings, Func<bool, bool> register)
+    {
+        if (!register(enabled)) return false;
+        settings.StartWithWindows = enabled;
+        return true;
+    }
+
     public static bool SetEnabled(bool enabled)
     {
         try

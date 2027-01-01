@@ -8,7 +8,6 @@ using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using MultiAudioRouter.Localization;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
@@ -159,6 +158,8 @@ public sealed class LanDeviceConnectService : IDisposable
 
                 _hostKeepAlive = SilentKeepAliveStream.TryStart(enumerator, _hostCaptureDevice.ID);
                 _hostCapture = new LowLatencyLoopbackCapture(_hostCaptureDevice, useEventSync: false, audioBufferMillisecondsLength: 20);
+                if (!LanPcm.Supports(_hostCapture.WaveFormat))
+                    throw new NotSupportedException(_hostCapture.WaveFormat.ToString());
                 _hostSampleRate = _hostCapture.WaveFormat.SampleRate;
                 _hostChannels = Math.Clamp(_hostCapture.WaveFormat.Channels, 1, 2);
                 _hostCapture.DataAvailable += OnHostCaptureData;
@@ -487,66 +488,10 @@ public sealed class LanDeviceConnectService : IDisposable
 
         try
         {
-            WaveFormat fmt = cap.WaveFormat;
-            int srcChannels = Math.Max(1, fmt.Channels);
-            int dstChannels = _hostChannels;
-
-            // Convert captured float32 (or pcm16) to compact PCM16 using reusable zero-alloc scratch buffers.
-            byte[] pcm16Bytes;
-            int pcm16Len;
-
-            if (fmt.BitsPerSample == 32 &&
-                (fmt.Encoding == WaveFormatEncoding.IeeeFloat || fmt.Encoding == WaveFormatEncoding.Extensible))
-            {
-                int srcSamples = e.BytesRecorded / 4;
-                int frames = srcSamples / srcChannels;
-                pcm16Len = frames * dstChannels * 2;
-                if (_pcm16Scratch.Length < pcm16Len)
-                {
-                    _pcm16Scratch = new byte[pcm16Len];
-                }
-
-                pcm16Bytes = _pcm16Scratch;
-                ReadOnlySpan<float> floats = MemoryMarshal.Cast<byte, float>(e.Buffer.AsSpan(0, frames * srcChannels * 4));
-                Span<short> outShorts = MemoryMarshal.Cast<byte, short>(pcm16Bytes.AsSpan(0, pcm16Len));
-
-                for (int f = 0; f < frames; f++)
-                {
-                    var (left, right) = ChannelMix.Stereo(floats.Slice(f * srcChannels, srcChannels));
-                    outShorts[f * dstChannels] = (short)(Math.Clamp(left, -1f, 1f) * 32767f);
-                    if (dstChannels == 2)
-                        outShorts[f * 2 + 1] = (short)(Math.Clamp(right, -1f, 1f) * 32767f);
-                }
-            }
-            else if (fmt.BitsPerSample == 16)
-            {
-                int frames = e.BytesRecorded / (srcChannels * sizeof(short));
-                pcm16Len = frames * dstChannels * sizeof(short);
-                pcm16Bytes = e.Buffer;
-                if (srcChannels > 2)
-                {
-                    if (_pcm16Scratch.Length < pcm16Len) _pcm16Scratch = new byte[pcm16Len];
-                    pcm16Bytes = _pcm16Scratch;
-                    var input = MemoryMarshal.Cast<byte, short>(e.Buffer.AsSpan(0, e.BytesRecorded));
-                    var output = MemoryMarshal.Cast<byte, short>(pcm16Bytes.AsSpan(0, pcm16Len));
-                    Span<float> frame = stackalloc float[srcChannels];
-                    for (int i = 0; i < frames; i++)
-                    {
-                        for (int ch = 0; ch < srcChannels; ch++) frame[ch] = input[i*srcChannels+ch];
-                        var (left, right) = ChannelMix.Stereo(frame);
-                        output[2*i] = (short)Math.Clamp(left, short.MinValue, short.MaxValue);
-                        output[2*i+1] = (short)Math.Clamp(right, short.MinValue, short.MaxValue);
-                    }
-                }
-            }
-            else
-            {
-                return;
-            }
-
-            if (pcm16Len > 0)
+            var pcm = LanPcm.Convert(cap.WaveFormat, e.Buffer.AsSpan(0, e.BytesRecorded), ref _pcm16Scratch);
+            if (!pcm.IsEmpty)
                 foreach (var pair in _connectedClients)
-                    pair.Key.Enqueue(pcm16Bytes.AsSpan(0, pcm16Len));
+                    pair.Key.Enqueue(pcm);
         }
         catch (ObjectDisposedException) { }
     }

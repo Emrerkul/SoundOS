@@ -131,12 +131,13 @@ public sealed class AudioRouterEngine : IDisposable
 
     public int ActiveOutputCount => _pipelineSnapshot.Length;
 
-    public IReadOnlyList<AudioDeviceInfo> GetActivePlaybackDevices()
+    // Null means the snapshot is unreliable. Only a successful empty scan means no devices.
+    public IReadOnlyList<AudioDeviceInfo>? GetActivePlaybackDevices()
     {
         var results = new List<AudioDeviceInfo>();
         if (_disposed)
         {
-            return results;
+            return null;
         }
 
         string? defaultId = TryGetDefaultPlaybackDeviceId();
@@ -175,19 +176,17 @@ public sealed class AudioRouterEngine : IDisposable
                         DeviceType = deviceType
                     });
                 }
-                catch
-                {
-                    // Skip devices that disconnected mid-enumeration.
-                }
                 finally
                 {
                     device.Dispose();
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Return whatever devices were successfully enumerated.
+            // A partial snapshot could incorrectly remove the active source.
+            System.Diagnostics.Trace.TraceError("Playback enumeration: {0} ({1:X8})", ex.GetType().Name, ex.HResult);
+            return null;
         }
 
         results.Sort((a, b) =>

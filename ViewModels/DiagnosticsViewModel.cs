@@ -31,6 +31,13 @@ public sealed class DiagnosticsViewModel : ObservableObject, IDisposable
     private string _saveStatus="";
     private int _attempts;
     private DateTime? _lastScan;
+    private bool _refreshFailed;
+
+    internal void RefreshResult(bool success)
+    {
+        if (!success && !_refreshFailed) Record(DiagnosticEvent.ScanError);
+        _refreshFailed = !success;
+    }
     private DiagnosticReport? _report;
     private static LocalizationService Loc=>LocalizationService.Instance;
     internal static string T(string key)=>Loc["diag."+key];
@@ -191,7 +198,7 @@ public sealed class DiagnosticsViewModel : ObservableObject, IDisposable
     {
         if (!_logDirty) return;
         _logDirty=false;
-        Log=HasLog?string.Join("\n",_history.Items.Reverse().Select(x=>$"{x.At:HH:mm:ss}    {T("event."+x.Event)}")):T("empty");
+        Log=HasLog?string.Join("\n",_history.Items.Reverse().Select(x=>$"{x.At:HH:mm:ss}    {T(x.Event==DiagnosticEvent.ScanError?"scanFail":"event."+x.Event)}")):T("empty");
         OnPropertyChanged(nameof(Log));OnPropertyChanged(nameof(HasLog));
     }
 
@@ -215,6 +222,7 @@ public sealed class DiagnosticsViewModel : ObservableObject, IDisposable
             if (_disposed) return;
             _scanning=false;
             _scanFailed=endpoints is null;
+            if (_scanFailed) Record(DiagnosticEvent.ScanError);
             if (endpoints!=null)
             {
                 _topology=endpoints.Count!=_main.SourceDevices.Count ||
@@ -293,7 +301,7 @@ public sealed class DiagnosticsViewModel : ObservableObject, IDisposable
         var report=new DiagnosticReport(UpdateVersion.Current,Environment.OSVersion.VersionString,cpu,ram,running,
             _engine.ActiveOutputCount,Seconds(_routingStart),_main.IsSourceMissing || _main.SelectedSourceDevice==null,
             _main.MasterVolume.IsMuted || _main.MasterVolume.Percent<=0,_main.HasStatusError,_main.MicDenoiser.HasError,
-            devices,lan,_network,_resources.Growing,_resources.HighCpu,_history.Items.ToArray(),[],_topology,_main.MicDenoiser.IsRunning,_validSettings);
+            devices,lan,_network,_resources.Growing,_resources.HighCpu,_history.Items.ToArray(),[],_topology,_main.MicDenoiser.IsRunning,_validSettings,_scanFailed || _refreshFailed);
         var issues=DiagnosticRules.Analyze(report);
         _report=report with {Findings=issues.ToArray()};
         CPU=cpu is null?"—":$"{cpu:0.0}%";
@@ -307,7 +315,7 @@ public sealed class DiagnosticsViewModel : ObservableObject, IDisposable
         Network=T(_network switch {true=>"online",false=>"offline",_=>"unknown"});
         Warning=issues.Any(x=>x!=Finding.Delay && x!=Finding.Network);
         Summary=T(Warning?"attention":running?"healthy":"idleSummary");
-        Advice=issues.Count==0?T("noIssues"):string.Join("\n",issues.Select(x=>"• "+T("issue."+x)));
+        Advice=issues.Count==0?T("noIssues"):string.Join("\n",issues.Select(x=>"• "+T(x==Finding.ScanError?"scanFail":"issue."+x)));
         RefreshLog();
         OnPropertyChanged(string.Empty);
     }

@@ -143,7 +143,17 @@ internal static class UpdateInstaller
     internal static async void ReportReady(string[] args,Dispatcher dispatcher)
     {
         if (args is not ["--update-health",var token] || !Guid.TryParseExact(token,"N",out _)) return;
-        await Task.Delay(4000);
+        var startup = Task.Delay(4000);
+        bool healthy;
+        try { healthy = await Task.Run(Audio.AudioSelfTest.Run); }
+        catch (Exception) { healthy = false; }
+        if (!healthy)
+        {
+            // Exit without signalling readiness so the helper restores the backup.
+            System.Windows.Application.Current.Shutdown(1);
+            return;
+        }
+        await startup;
         if (dispatcher.HasShutdownStarted || App.IsShuttingDown) return;
         try
         {
